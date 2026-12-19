@@ -73,7 +73,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 .mark b{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
 .mark span{margin-left:auto;font-weight:600}
 @media (max-width:980px){.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
-@media (max-width:520px){.app{padding:12px}.tab{padding:0 12px}.brand small{display:none}.stage{aspect-ratio:3/4}}
+@media (max-width:520px){.tile .nm{font-size:12px}.tile .v{font-size:14px}.tile{padding:9px 10px}.app{padding:12px}.tab{padding:0 12px}.brand small{display:none}.stage{aspect-ratio:3/4}}
 </style>
 </head>
 <body>
@@ -222,9 +222,13 @@ clearHist(); resetMetrics();
   try {
     const vision = await import(MP + '/vision_bundle.mjs');
     const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
-    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true });
-    try { S.fl = await vision.FaceLandmarker.createFromOptions(fs, opts('GPU')); }
-    catch { S.fl = await vision.FaceLandmarker.createFromOptions(fs, opts('CPU')); }
+    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true,
+      minFaceDetectionConfidence:.3, minFacePresenceConfidence:.3, minTrackingConfidence:.3 });
+    S.makeFL = async d => { S.fl = await vision.FaceLandmarker.createFromOptions(fs, opts(d)); S.flDelegate = d; S.noFace = 0; };
+    // v Android apke (WebView) GPU často nevracia žiadnu tvár – začni na CPU
+    const inApp = /; wv\)/.test(navigator.userAgent) || location.hostname === 'appassets.androidplatform.net';
+    try { await S.makeFL(inApp ? 'CPU' : 'GPU'); }
+    catch { await S.makeFL('CPU'); }
     $('ovStatus').textContent = 'Model tváre je pripravený.';
   } catch (e) {
     console.error(e);
@@ -295,8 +299,15 @@ function faceFrame(now){
   let res; try { res = S.fl.detectForVideo(vid, performance.now()); } catch { return; }
   const lm = res.faceLandmarks && res.faceLandmarks[0];
   drawFace(lm);
-  if (!lm){ S.hist.face.push({ t:now, p:0 }); S.prevFace = null; S.faceSeen = false; return; }
-  S.faceSeen = true;
+  if (!lm){
+    S.hist.face.push({ t:now, p:0 }); S.prevFace = null; S.faceSeen = false;
+    if (++S.noFace > 90 && S.flDelegate === 'GPU' && !S.switching){
+      S.switching = true; const old = S.fl; S.fl = null;
+      S.makeFL('CPU').then(() => { try { old.close(); } catch {} }).catch(() => { S.fl = old; }).finally(() => { S.switching = false; });
+    }
+    return;
+  }
+  S.noFace = 0; S.faceSeen = true;
   const bs = {}; ((res.faceBlendshapes && res.faceBlendshapes[0]) ? res.faceBlendshapes[0].categories : []).forEach(c => bs[c.categoryName] = c.score);
   const g = k => bs[k] || 0;
   const blink = (g('eyeBlinkLeft') + g('eyeBlinkRight'))/2;
@@ -442,7 +453,7 @@ function render(){
   for (const m of IND){
     const on = m.ready && m.target != null, v = on ? Math.round(m.score) : null;
     if (v == null){
-      m.v.textContent = (!m.ready && S.running) ? 'kal.' : '–';
+      m.v.textContent = (!m.ready && S.running) ? '…' : '–';
       m.v.style.color = 'var(--muted)'; m.dot.style.background = '#3A4450'; m.tile.style.borderColor = 'var(--line)';
       m.segs.forEach(s => s.style.background = 'var(--line)'); m.light.style.background = 'var(--line)';
       continue;
@@ -486,7 +497,7 @@ function render(){
   $('rTempo').textContent = rd.tempo != null ? rd.tempo.toFixed(1) + ' slab./s' : '–';
   $('rPause').textContent = rd.pause != null ? Math.round(rd.pause*100) + ' %' : '–';
   $('rBlink').textContent = rd.blink != null ? Math.round(rd.blink) + ' / min' : '–';
-  $('rFace').textContent = !S.fl ? 'model sa načítava' : S.faceSeen ? 'zachytená' : 'nenájdená';
+  $('rFace').textContent = (!S.fl ? 'model sa načítava' : S.faceSeen ? 'zachytená' : 'nenájdená') + (S.flDelegate ? ' · ' + S.flDelegate : '');
 }
 function pushTL(){ S.tl.push({ db:S.curDb, v:S.curDb > S.silThr, s:S.idx }); if (S.tl.length > 300) S.tl.shift(); }
 function drawTL(){
