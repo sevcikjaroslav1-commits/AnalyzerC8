@@ -72,7 +72,15 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 .mark{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2);font-size:13px}
 .mark b{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
 .mark span{margin-left:auto;font-weight:600}
-@media (max-width:980px){.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
+/* mobilný riadok indikátorov nad kamerou */
+.mini{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mini .mrow{display:flex;gap:4px}
+.mini .mcell{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.mini .mcell i{display:block;width:100%;height:22px;border-radius:5px;background:var(--line);transition:background .3s}
+.mini .mcell span{font:600 9px Inter,sans-serif;color:var(--muted);white-space:nowrap}
+.mini .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--muted)}
+.mini .mstate{font:700 15px 'Space Grotesk',sans-serif}
+@media (max-width:980px){body.live .mini{display:block}body.live .indcard{order:10}body.live .banner{display:none}.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
 @media (max-width:520px){.tile .nm{font-size:12px}.tile .v{font-size:14px}.tile{padding:9px 10px}.app{padding:12px}.tab{padding:0 12px}.brand small{display:none}.stage{aspect-ratio:3/4}}
 </style>
 </head>
@@ -97,7 +105,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 
 <div class="banner">⚠ Aplikácia meria odchýlky od normálneho prejavu (stres, váhanie). Neurčuje, či človek hovorí pravdu.</div>
 
-<section class="card" aria-label="Indikátory">
+<section class="card indcard" aria-label="Indikátory">
   <div class="indhead">
     <h2 id="indTitle">Indikátory</h2>
     <div class="lights" id="lights"></div>
@@ -109,6 +117,10 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 
 <div class="layout">
   <div class="left">
+    <div class="mini" id="mini" aria-label="Indikátory naživo">
+      <div class="mhead"><span><span style="color:var(--orange)">●</span> Indikátory naživo</span><span class="mstate" id="mState">—</span></div>
+      <div class="mrow" id="mRow"></div>
+    </div>
     <div class="stage" id="stage">
       <video id="vid" playsinline></video>
       <canvas id="ov"></canvas>
@@ -175,16 +187,16 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 const IND = [
-  { id:'pitch',  name:'Výška hlasu',     dir:'both', rel:.06, abs:5 },
-  { id:'jitter', name:'Chvenie hlasu',   dir:'up',   rel:.25, abs:.004 },
-  { id:'loud',   name:'Hlasitosť',       dir:'both', rel:0,   abs:3 },
-  { id:'tempo',  name:'Tempo reči',      dir:'both', rel:.2,  abs:.3 },
-  { id:'pause',  name:'Pauzy a váhanie', dir:'up',   rel:0,   abs:.08 },
-  { id:'filler', name:'Výplňové slová',  dir:'up',   rel:0,   abs:1.5 },
-  { id:'blink',  name:'Žmurkanie',       dir:'up',   rel:.3,  abs:4 },
-  { id:'gaze',   name:'Pohyb očí',       dir:'up',   rel:.35, abs:.02 },
-  { id:'mouth',  name:'Napätie úst',     dir:'up',   rel:.35, abs:.03 },
-  { id:'head',   name:'Pohyb hlavy',     dir:'up',   rel:.4,  abs:.01 }
+  { id:'pitch', short:'Hz',  name:'Výška hlasu',     dir:'both', rel:.06, abs:5 },
+  { id:'jitter', short:'Chvej', name:'Chvenie hlasu',   dir:'up',   rel:.25, abs:.004 },
+  { id:'loud', short:'dB',   name:'Hlasitosť',       dir:'both', rel:0,   abs:3 },
+  { id:'tempo', short:'Tempo',  name:'Tempo reči',      dir:'both', rel:.2,  abs:.3 },
+  { id:'pause', short:'Pauzy',  name:'Pauzy a váhanie', dir:'up',   rel:0,   abs:.08 },
+  { id:'filler', short:'Ehm', name:'Výplňové slová',  dir:'up',   rel:0,   abs:1.5 },
+  { id:'blink', short:'Žmur',  name:'Žmurkanie',       dir:'up',   rel:.3,  abs:4 },
+  { id:'gaze', short:'Oči',   name:'Pohyb očí',       dir:'up',   rel:.35, abs:.02 },
+  { id:'mouth', short:'Ústa',  name:'Napätie úst',     dir:'up',   rel:.35, abs:.03 },
+  { id:'head', short:'Hlava',   name:'Pohyb hlavy',     dir:'up',   rel:.4,  abs:.01 }
 ];
 const colOf = v => v >= 7 ? '#EF4444' : v >= 4 ? '#FFB020' : '#22C55E';
 const brdOf = v => v >= 7 ? '#4A1D22' : v >= 4 ? '#3A3018' : '#1E252D';
@@ -201,6 +213,8 @@ for (const m of IND) {
   $('tiles').appendChild(t);
   m.tile = t; m.dot = t.querySelector('.dot'); m.v = t.querySelector('.v'); m.segs = [...t.querySelectorAll('.segs i')];
   m.light = document.createElement('i'); $('lights').appendChild(m.light);
+  const mc = document.createElement('div'); mc.className = 'mcell';
+  mc.innerHTML = `<i></i><span>${m.short}</span>`; $('mRow').appendChild(mc); m.light2 = mc.querySelector('i');
 }
 
 // ---------- state ----------
@@ -455,13 +469,13 @@ function render(){
     if (v == null){
       m.v.textContent = (!m.ready && S.running) ? '…' : '–';
       m.v.style.color = 'var(--muted)'; m.dot.style.background = '#3A4450'; m.tile.style.borderColor = 'var(--line)';
-      m.segs.forEach(s => s.style.background = 'var(--line)'); m.light.style.background = 'var(--line)';
+      m.segs.forEach(s => s.style.background = 'var(--line)'); m.light.style.background = 'var(--line)'; m.light2.style.background = 'var(--line)';
       continue;
     }
     const c = colOf(v);
     m.v.textContent = v; m.v.style.color = c; m.dot.style.background = c; m.tile.style.borderColor = brdOf(v);
     m.segs.forEach((s,i) => s.style.background = i < v ? colOf(i+1) : 'var(--line)');
-    m.light.style.background = c;
+    m.light.style.background = c; m.light2.style.background = c;
     if (v >= 7) r++; else if (v >= 4) a++; else g++;
     sum += m.score; n++;
   }
@@ -472,7 +486,7 @@ function render(){
   else if (r >= 4){ label = 'Vysoký stres'; col = '#F87171'; }
   else if (r + a >= 3){ label = 'Mierna nervozita'; col = '#FFB020'; }
   else { label = 'Pokojný prejav'; col = '#22C55E'; }
-  $('state').textContent = label; $('state').style.color = col;
+  $('state').textContent = label; $('state').style.color = col; $('mState').textContent = label; $('mState').style.color = col;
   S.idx = n ? Math.round(sum/n*10) : 0;
   const gc = !n ? '#3A4450' : S.idx < 35 ? '#2EE6C5' : S.idx < 60 ? '#FFB020' : '#EF4444';
   $('gArc').setAttribute('stroke-dasharray', (S.idx/100*251.3).toFixed(1) + ' 251.3'); $('gArc').setAttribute('stroke', gc);
@@ -571,7 +585,7 @@ function setMode(mode){
   stopAll(); S.mode = mode;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.mode === mode));
   const vid = $('vid'); vid.srcObject = null; vid.removeAttribute('src'); vid.load(); vid.controls = false;
-  $('stage').classList.toggle('mirror', mode === 'live');
+  $('stage').classList.toggle('mirror', mode === 'live'); document.body.classList.toggle('live', mode === 'live');
   $('btnFile').hidden = mode !== 'video'; $('btnStart').hidden = mode !== 'live';
   $('indTitle').textContent = mode === 'live' ? 'Indikátory naživo' : 'Indikátory';
   $('recNote').textContent = mode === 'live' ? 'Prepis sa spustí s kamerou (Chrome).' : 'Prepis funguje len v režime Živá kamera (Chrome).';
