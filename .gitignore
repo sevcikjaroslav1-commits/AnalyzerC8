@@ -1,0 +1,12 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+*.jks
+!app/debug.keystore
+# kopíruje sa z index.html pri builde
+app/src/main/assets/
