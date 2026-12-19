@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0C0F">
+<title>AnalyzerC8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0C0F;--panel:#11151A;--panel2:#0F1318;--line:#1E252D;--text:#E8EDF2;--muted:#8B96A3;--teal:#2EE6C5;--amber:#FFB020;--red:#EF4444;--green:#22C55E;--orange:#FF7A45}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.app{max-width:1440px;margin:0 auto;padding:16px 20px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand b{font:700 18px 'Space Grotesk',sans-serif}
+.brand b span{color:var(--teal)}
+.brand small{display:block;font-size:12px;color:var(--muted)}
+.tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tab{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:500 14px Inter,sans-serif;cursor:pointer}
+.tab.on{background:#1B2A2A;color:var(--teal);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:500 14px Inter,sans-serif;cursor:pointer}
+.btn.primary{background:var(--teal);color:#04211C;border:0;font-weight:600}
+.btn.stop{background:var(--orange);color:#1F0A02;border:0;font-weight:600}
+[hidden]{display:none!important}
+.banner{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;background:#1A1710;border:1px solid #3A3018;color:#F2D89A;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+.indhead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:14px}
+.lights{display:flex;gap:3px;flex:1 1 200px;max-width:360px}
+.lights i{flex:1;height:14px;border-radius:3px;background:var(--line)}
+.state{font:700 18px 'Space Grotesk',sans-serif;color:var(--muted)}
+.counts{margin-left:auto;display:flex;gap:8px;font-size:13px;flex-wrap:wrap}
+.counts span{padding:6px 10px;border-radius:8px}
+.cg{background:#0F1A14;border:1px solid #1D3B29;color:#86EFAC}
+.ca{background:#1A1710;border:1px solid #3A3018;color:#F2D89A}
+.cr{background:#1C1012;border:1px solid #4A1D22;color:#FCA5A5}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;transition:border-color .3s}
+.tile .top{display:flex;align-items:center;gap:8px}
+.tile .dot{width:8px;height:8px;border-radius:50%;background:#3A4450;flex:none}
+.tile .nm{flex:1;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font:600 16px 'JetBrains Mono',monospace;color:var(--muted)}
+.segs{display:flex;gap:2px}
+.segs i{flex:1;height:8px;border-radius:2px;background:var(--line)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.left,.right{display:flex;flex-direction:column;gap:14px;min-width:0}
+.stage{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:var(--panel2);border:1px solid var(--line)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
+.chips{position:absolute;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{padding:6px 10px;border-radius:8px;background:rgba(10,12,15,.8);font:600 12px 'JetBrains Mono',monospace}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(10,12,15,.92)}
+.overlay p{margin:0;max-width:460px;color:var(--muted);font-size:14px;line-height:1.5}
+.overlay h3{margin:0;font:700 20px 'Space Grotesk',sans-serif}
+#timeline{width:100%;height:64px;display:block;margin-top:12px}
+.gauge{display:flex;gap:16px;align-items:center}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{font-family:'JetBrains Mono',monospace}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+#transcript{font-size:15px;line-height:1.6;min-height:48px;margin-top:10px;word-wrap:break-word}
+#transcript mark{background:#3A3018;color:#F2D89A;padding:0 4px;border-radius:4px}
+#transcript .interim{color:var(--muted)}
+.muted{color:var(--muted);font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.marks{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.mark{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2);font-size:13px}
+.mark b{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.mark span{margin-left:auto;font-weight:600}
+@media (max-width:980px){.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
+@media (max-width:520px){.app{padding:12px}.tab{padding:0 12px}.brand small{display:none}.stage{aspect-ratio:3/4}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#2EE6C5" stroke-width="2"/><path d="M8 17h3l2-6 3 12 3-9 2 3h5" fill="none" stroke="#2EE6C5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b>Analyzer<span>C8</span></b><small>Analýza hlasu, tváre a reči</small></div>
+  </div>
+  <nav class="tabs" aria-label="Režim">
+    <button class="tab on" data-mode="video" type="button">Video súbor</button>
+    <button class="tab" data-mode="live" type="button">Živá kamera</button>
+  </nav>
+  <div class="actions">
+    <button id="btnFile" class="btn" type="button">Nahrať video</button>
+    <button id="btnStart" class="btn primary" type="button" hidden>Spustiť kameru</button>
+    <button id="btnRecal" class="btn" type="button">Prekalibrovať</button>
+  </div>
+  <input id="file" type="file" accept="video/*" hidden>
+</header>
+
+<div class="banner">⚠ Aplikácia meria odchýlky od normálneho prejavu (stres, váhanie). Neurčuje, či človek hovorí pravdu.</div>
+
+<section class="card" aria-label="Indikátory">
+  <div class="indhead">
+    <h2 id="indTitle">Indikátory</h2>
+    <div class="lights" id="lights"></div>
+    <span class="state" id="state">Čaká na spustenie</span>
+    <div class="counts"><span class="cg" id="cG">0 v norme</span><span class="ca" id="cA">0 mierne</span><span class="cr" id="cR">0 vysoko</span></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<div class="layout">
+  <div class="left">
+    <div class="stage" id="stage">
+      <video id="vid" playsinline></video>
+      <canvas id="ov"></canvas>
+      <div class="chips"><span class="chip" id="chipTime">00:00</span><span class="chip" id="chipFace" style="color:var(--muted)">Model tváre: načítavam…</span></div>
+      <div class="overlay" id="overlay">
+        <h3 id="ovTitle">Nahraj video</h3>
+        <p id="ovText"></p>
+        <button class="btn primary" id="ovBtn" type="button">Vybrať video</button>
+        <span class="muted" id="ovStatus">Načítavam model tváre…</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Časová os · posledných 30 s</h2><span class="muted">farba = odchýlka · sivá = ticho</span></div>
+      <canvas id="timeline"></canvas>
+    </div>
+  </div>
+
+  <aside class="right">
+    <div class="card gauge">
+      <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Index odchýlky"><circle cx="48" cy="48" r="40" fill="none" stroke="#1E252D" stroke-width="8"/><circle id="gArc" cx="48" cy="48" r="40" fill="none" stroke="#2EE6C5" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 251.3" transform="rotate(-90 48 48)"/><text id="gNum" x="48" y="56" text-anchor="middle" fill="#E8EDF2" font-family="Space Grotesk" font-weight="700" font-size="24">0</text></svg>
+      <div>
+        <h2>Index odchýlky</h2>
+        <div id="gLabel" style="font:700 20px 'Space Grotesk',sans-serif;margin-top:4px;color:var(--muted)">—</div>
+        <div class="muted" style="font-size:13px;margin-top:4px">Oproti kalibrácii · nie je to verdikt o pravde</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row"><h2>Kalibrácia</h2><span id="calState" style="font-size:13px;color:var(--muted)">—</span></div>
+      <div class="bar"><i id="calBar"></i></div>
+      <div class="muted" id="calText">Prvých 12 s hovor normálne, apka si zistí tvoj normál.</div>
+    </div>
+
+    <div class="card">
+      <h2>Merania</h2>
+      <div style="margin-top:8px">
+        <div class="kv"><span>Výška hlasu</span><span id="rPitch">–</span></div>
+        <div class="kv"><span>Hlasitosť</span><span id="rDb">–</span></div>
+        <div class="kv"><span>Tempo</span><span id="rTempo">–</span></div>
+        <div class="kv"><span>Ticho (8 s)</span><span id="rPause">–</span></div>
+        <div class="kv"><span>Žmurkanie</span><span id="rBlink">–</span></div>
+        <div class="kv"><span>Tvár</span><span id="rFace">–</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Prepis naživo</h2>
+      <div id="transcript"></div>
+      <div class="muted" id="recNote">Prepis funguje len v režime Živá kamera (Chrome).</div>
+    </div>
+
+    <div class="card">
+      <div class="row"><h2>Označené úseky</h2><button class="btn" id="btnMark" type="button" style="height:36px">+ Označiť</button></div>
+      <div class="marks" id="marks"><span class="muted">Ťukni na „Označiť“ pri dôležitej otázke.</span></div>
+    </div>
+  </aside>
+</div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const CALIB_MS = 12000, MINB = 15;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+const IND = [
+  { id:'pitch',  name:'Výška hlasu',     dir:'both', rel:.06, abs:5 },
+  { id:'jitter', name:'Chvenie hlasu',   dir:'up',   rel:.25, abs:.004 },
+  { id:'loud',   name:'Hlasitosť',       dir:'both', rel:0,   abs:3 },
+  { id:'tempo',  name:'Tempo reči',      dir:'both', rel:.2,  abs:.3 },
+  { id:'pause',  name:'Pauzy a váhanie', dir:'up',   rel:0,   abs:.08 },
+  { id:'filler', name:'Výplňové slová',  dir:'up',   rel:0,   abs:1.5 },
+  { id:'blink',  name:'Žmurkanie',       dir:'up',   rel:.3,  abs:4 },
+  { id:'gaze',   name:'Pohyb očí',       dir:'up',   rel:.35, abs:.02 },
+  { id:'mouth',  name:'Napätie úst',     dir:'up',   rel:.35, abs:.03 },
+  { id:'head',   name:'Pohyb hlavy',     dir:'up',   rel:.4,  abs:.01 }
+];
+const colOf = v => v >= 7 ? '#EF4444' : v >= 4 ? '#FFB020' : '#22C55E';
+const brdOf = v => v >= 7 ? '#4A1D22' : v >= 4 ? '#3A3018' : '#1E252D';
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const med = a => { if (!a.length) return null; const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+const inWin = (arr, now, w) => arr.filter(x => (x.t ?? x) >= now - w);
+const mmss = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+
+// ---------- tiles ----------
+for (const m of IND) {
+  const t = document.createElement('div'); t.className = 'tile';
+  t.innerHTML = `<div class="top"><span class="dot"></span><span class="nm">${m.name}</span><span class="v">–</span></div><div class="segs">${'<i></i>'.repeat(10)}</div>`;
+  $('tiles').appendChild(t);
+  m.tile = t; m.dot = t.querySelector('.dot'); m.v = t.querySelector('.v'); m.segs = [...t.querySelectorAll('.segs i')];
+  m.light = document.createElement('i'); $('lights').appendChild(m.light);
+}
+
+// ---------- state ----------
+const S = {
+  mode:'video', running:false, stream:null, ctx:null, an:null, src:null, videoSrc:null, buf:null,
+  active:0, lastT:0, lastTL:0, frame:0, silThr:-45, curDb:-100,
+  env:null, valley:0, peakVal:-100, rising:false, lastPeak:0,
+  fl:null, faceSeen:false, lastVT:-1, blinkClosed:false, prevFace:null,
+  rec:null, recOK:false, tokens:[], lastWord:'', interim:'',
+  hist:null, tl:[], idx:0, marks:[]
+};
+function clearHist(){ S.hist = { db:[], pitch:[], onset:[], face:[], blink:[], filler:[] }; S.prevFace = null; S.env = null; }
+function resetMetrics(){ for (const m of IND){ m.base=[]; m.ready=false; m.score=0; m.target=null; m.raw=null; } S.active = 0; }
+function resetAll(){ clearHist(); resetMetrics(); S.tl = []; S.idx = 0; S.tokens = []; S.lastWord=''; S.interim=''; S.marks=[]; renderMarks(); renderTranscript(); }
+clearHist(); resetMetrics();
+
+// ---------- face model ----------
+(async () => {
+  try {
+    const vision = await import(MP + '/vision_bundle.mjs');
+    const fs = await vision.FilesetResolver.forVisionTasks(MP + '/wasm');
+    const opts = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true });
+    try { S.fl = await vision.FaceLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch { S.fl = await vision.FaceLandmarker.createFromOptions(fs, opts('CPU')); }
+    $('ovStatus').textContent = 'Model tváre je pripravený.';
+  } catch (e) {
+    console.error(e);
+    $('ovStatus').textContent = 'Model tváre sa nepodarilo načítať – merá sa len hlas.';
+  }
+})();
+
+// ---------- audio ----------
+async function ensureCtx(){
+  if (!S.ctx) S.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (S.ctx.state === 'suspended') await S.ctx.resume();
+}
+function makeAnalyser(){
+  S.an = S.ctx.createAnalyser(); S.an.fftSize = 2048; S.an.smoothingTimeConstant = 0;
+  S.buf = new Float32Array(S.an.fftSize);
+}
+function pitchACF(buf, sr){
+  const N = buf.length, minLag = Math.floor(sr/400), maxLag = Math.min(Math.floor(sr/70), N - 256);
+  const W = N - maxLag; let e0 = 0;
+  for (let i=0;i<W;i++) e0 += buf[i]*buf[i];
+  if (e0 < 1e-5) return -1;
+  const r = new Float32Array(maxLag + 2); let rmax = 0;
+  for (let lag=minLag; lag<=maxLag; lag++){
+    let s=0, e1=0;
+    for (let i=0;i<W;i++){ const b = buf[i+lag]; s += buf[i]*b; e1 += b*b; }
+    r[lag] = s / Math.sqrt(e0*e1 + 1e-12);
+    if (r[lag] > rmax) rmax = r[lag];
+  }
+  if (rmax < .55) return -1;
+  let L = -1;
+  for (let lag=minLag+1; lag<maxLag; lag++){
+    if (r[lag] >= r[lag-1] && r[lag] >= r[lag+1] && r[lag] >= .85*rmax){ L = lag; break; }
+  }
+  if (L < 0) return -1;
+  const a = r[L-1], b = r[L], c = r[L+1], den = a - 2*b + c;
+  const shift = den ? .5*(a - c)/den : 0;
+  return sr / (L + shift);
+}
+function audioFrame(now){
+  if (!S.an) return;
+  S.an.getFloatTimeDomainData(S.buf);
+  let s = 0; for (let i=0;i<S.buf.length;i++) s += S.buf[i]*S.buf[i];
+  const db = Math.max(-100, 20*Math.log10(Math.sqrt(s/S.buf.length) + 1e-9));
+  const voiced = db > S.silThr; S.curDb = db;
+  S.hist.db.push({ t:now, db, v:voiced });
+  S.frame++;
+  if (voiced && S.frame % 2 === 0){ const f = pitchACF(S.buf, S.ctx.sampleRate); if (f > 0) S.hist.pitch.push({ t:now, f }); }
+  // onset detection (syllable-like peaks)
+  S.env = S.env == null ? db : S.env*.6 + db*.4;
+  if (S.rising){
+    if (S.env > S.peakVal) S.peakVal = S.env;
+    else if (S.env < S.peakVal - 3){
+      if (S.peakVal > S.silThr && now - S.lastPeak > .1){ S.hist.onset.push(now); S.lastPeak = now; }
+      S.rising = false; S.valley = S.env;
+    }
+  } else {
+    if (S.env < S.valley) S.valley = S.env;
+    if (S.env > S.valley + 6){ S.rising = true; S.peakVal = S.env; }
+  }
+}
+
+// ---------- face ----------
+function faceFrame(now){
+  const vid = $('vid');
+  if (!S.fl || vid.readyState < 2 || !vid.videoWidth) return;
+  if (vid.currentTime === S.lastVT) return;
+  S.lastVT = vid.currentTime;
+  let res; try { res = S.fl.detectForVideo(vid, performance.now()); } catch { return; }
+  const lm = res.faceLandmarks && res.faceLandmarks[0];
+  drawFace(lm);
+  if (!lm){ S.hist.face.push({ t:now, p:0 }); S.prevFace = null; S.faceSeen = false; return; }
+  S.faceSeen = true;
+  const bs = {}; ((res.faceBlendshapes && res.faceBlendshapes[0]) ? res.faceBlendshapes[0].categories : []).forEach(c => bs[c.categoryName] = c.score);
+  const g = k => bs[k] || 0;
+  const blink = (g('eyeBlinkLeft') + g('eyeBlinkRight'))/2;
+  if (!S.blinkClosed && blink > .45){ S.blinkClosed = true; S.hist.blink.push(now); }
+  else if (S.blinkClosed && blink < .25) S.blinkClosed = false;
+  const gx = (g('eyeLookOutLeft') + g('eyeLookInRight') - g('eyeLookInLeft') - g('eyeLookOutRight'))/2;
+  const gy = (g('eyeLookUpLeft') + g('eyeLookUpRight') - g('eyeLookDownLeft') - g('eyeLookDownRight'))/2;
+  const mouth = (g('mouthPressLeft') + g('mouthPressRight') + g('mouthRollLower') + g('mouthRollUpper'))/4;
+  const n = lm[1], l = lm[234], r = lm[454], tp = lm[10], ch = lm[152];
+  const yaw = (n.x - (l.x + r.x)/2) / Math.max(1e-3, Math.abs(r.x - l.x));
+  const pit = (n.y - (tp.y + ch.y)/2) / Math.max(1e-3, Math.abs(ch.y - tp.y));
+  let gs = null, hs = null; const pf = S.prevFace;
+  if (pf && now - pf.t > 0 && now - pf.t < .3){
+    const d = now - pf.t;
+    gs = Math.hypot(gx - pf.gx, gy - pf.gy)/d;
+    hs = Math.hypot(yaw - pf.yaw, pit - pf.pit)/d;
+  }
+  S.prevFace = { t:now, gx, gy, yaw, pit };
+  S.hist.face.push({ t:now, p:1, gs: blink > .35 ? null : gs, hs, mouth });
+}
+function drawFace(lm){
+  const c = $('ov'), st = $('stage'), vid = $('vid'), dpr = window.devicePixelRatio || 1;
+  const W = st.clientWidth, H = st.clientHeight;
+  if (c.width !== Math.round(W*dpr) || c.height !== Math.round(H*dpr)){ c.width = Math.round(W*dpr); c.height = Math.round(H*dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  if (!lm || !vid.videoWidth) return;
+  const sc = Math.min(W/vid.videoWidth, H/vid.videoHeight), dw = vid.videoWidth*sc, dh = vid.videoHeight*sc, ox = (W-dw)/2, oy = (H-dh)/2;
+  g.fillStyle = 'rgba(46,230,197,.7)';
+  let x0=1,y0=1,x1=0,y1=0;
+  for (let i=0;i<lm.length;i++){
+    const p = lm[i];
+    if (p.x<x0) x0=p.x; if (p.y<y0) y0=p.y; if (p.x>x1) x1=p.x; if (p.y>y1) y1=p.y;
+    if (i % 3 === 0) g.fillRect(ox + p.x*dw - 1, oy + p.y*dh - 1, 2, 2);
+  }
+  const X0 = ox + x0*dw - 10, Y0 = oy + y0*dh - 10, X1 = ox + x1*dw + 10, Y1 = oy + y1*dh + 10, L = 18;
+  g.strokeStyle = '#2EE6C5'; g.lineWidth = 2; g.beginPath();
+  g.moveTo(X0, Y0+L); g.lineTo(X0, Y0); g.lineTo(X0+L, Y0);
+  g.moveTo(X1-L, Y0); g.lineTo(X1, Y0); g.lineTo(X1, Y0+L);
+  g.moveTo(X0, Y1-L); g.lineTo(X0, Y1); g.lineTo(X0+L, Y1);
+  g.moveTo(X1-L, Y1); g.lineTo(X1, Y1); g.lineTo(X1, Y1-L);
+  g.stroke();
+}
+
+// ---------- speech recognition (live) ----------
+const FILL = new Set(['ehm','hm','hmm','eee','ee','eh','ehh','uhm','mhm','akože','proste','vlastne','teda','no']);
+function startRec(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ S.recOK = false; $('recNote').textContent = 'Prepis reči tento prehliadač nepodporuje (použi Chrome).'; return; }
+  const r = new SR(); r.lang = 'sk-SK'; r.continuous = true; r.interimResults = true;
+  S.rec = r; S.recOK = true; $('recNote').textContent = 'Zvýraznené: výplňové slová a opakovania.';
+  r.onresult = e => {
+    let interim = '';
+    for (let i=e.resultIndex; i<e.results.length; i++){
+      const res = e.results[i];
+      if (res.isFinal) processFinal(res[0].transcript); else interim += res[0].transcript;
+    }
+    S.interim = interim; renderTranscript();
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ S.recOK = false; $('recNote').textContent = 'Prepis reči nie je povolený – výplňové slová sa nemerajú.'; }
+  };
+  r.onend = () => { if (S.rec === r && S.running && S.mode === 'live' && S.recOK){ try { r.start(); } catch {} } };
+  try { r.start(); } catch {}
+}
+function stopRec(){ if (S.rec){ const r = S.rec; S.rec = null; try { r.stop(); } catch {} } }
+function processFinal(txt){
+  const now = performance.now()/1000;
+  const words = txt.toLowerCase().replace(/[.,!?;:„“"()]/g,' ').split(/\s+/).filter(Boolean);
+  for (const w of words){
+    const flag = FILL.has(w) || (w === S.lastWord && w.length > 1);
+    if (flag) S.hist.filler.push(now);
+    S.lastWord = w;
+    S.tokens.push(flag ? `<mark>${esc(w)}</mark>` : esc(w));
+  }
+  if (S.tokens.length > 60) S.tokens = S.tokens.slice(-60);
+}
+function renderTranscript(){
+  $('transcript').innerHTML = S.tokens.join(' ') + (S.interim ? ` <span class="interim">${esc(S.interim)}</span>` : '');
+}
+
+// ---------- metrics ----------
+function computeRaw(now){
+  const H = S.hist, R = {};
+  const db10 = inWin(H.db, now, 10).map(x => x.db);
+  if (db10.length > 60){ const s = [...db10].sort((a,b)=>a-b); S.silThr = Math.max(-60, Math.min(-30, s[Math.floor(s.length*.15)] + 10)); }
+  const p3 = inWin(H.pitch, now, 3);
+  R.pitch = p3.length >= 6 ? med(p3.map(x => x.f)) : null;
+  R.jitter = null;
+  if (p3.length >= 8){
+    const js = [];
+    for (let i=1;i<p3.length;i++){
+      if (p3[i].t - p3[i-1].t < .08){ const q = Math.abs(p3[i].f - p3[i-1].f)/p3[i-1].f; if (q < .2) js.push(q); }
+    }
+    R.jitter = js.length >= 5 ? avg(js) : null;
+  }
+  const d3 = inWin(H.db, now, 3).filter(x => x.v);
+  R.loud = d3.length >= 20 ? avg(d3.map(x => x.db)) : null;
+  const d6 = inWin(H.db, now, 6);
+  const span6 = d6.length > 1 ? d6[d6.length-1].t - d6[0].t : 0;
+  const vsec = d6.length ? span6 * d6.filter(x => x.v).length / d6.length : 0;
+  R.tempo = vsec >= 1.5 ? inWin(H.onset, now, 6).length / vsec : null;
+  const d8 = inWin(H.db, now, 8), v8 = d8.filter(x => x.v).length;
+  R.pause = v8 >= 30 ? 1 - v8/d8.length : null;
+  R.filler = (S.mode === 'live' && S.recOK) ? inWin(H.filler, now, 30).length * 2 : null;
+  const f20 = inWin(H.face, now, 20), pres = f20.filter(x => x.p).length;
+  const span20 = f20.length > 1 ? f20[f20.length-1].t - f20[0].t : 0;
+  R.blink = (pres >= 20 && pres/f20.length > .6 && span20 >= 5) ? inWin(H.blink, now, 20).length / span20 * 60 : null;
+  const f3 = inWin(H.face, now, 3).filter(x => x.p);
+  const gs = f3.map(x => x.gs).filter(x => x != null), hs = f3.map(x => x.hs).filter(x => x != null);
+  R.gaze = gs.length >= 10 ? med(gs) : null;
+  R.head = hs.length >= 10 ? med(hs) : null;
+  const f2 = inWin(H.face, now, 2).filter(x => x.p);
+  R.mouth = f2.length >= 8 ? avg(f2.map(x => x.mouth)) : null;
+  for (const m of IND) m.raw = R[m.id];
+  S.read = { pitch: inWin(H.pitch, now, 1).map(x=>x.f), pause: R.pause, tempo: R.tempo, blink: R.blink };
+}
+function updateMetrics(){
+  for (const m of IND){
+    const x = m.raw;
+    if (x == null || !isFinite(x)){ m.target = null; continue; }
+    if (!m.ready){
+      m.base.push(x);
+      if (S.active*1000 >= CALIB_MS && m.base.length >= MINB){
+        const mean = avg(m.base), sd = Math.sqrt(avg(m.base.map(b => (b-mean)**2)));
+        m.mean = mean; m.std = Math.max(sd, m.rel*Math.abs(mean), m.abs); m.ready = true;
+      }
+      m.target = null; continue;
+    }
+    let z = (x - m.mean)/m.std;
+    z = m.dir === 'up' ? Math.max(0, z) : Math.abs(z);
+    m.target = Math.max(0, Math.min(10, (z - .5)*2.2));
+    m.score = m.score*.75 + m.target*.25;
+  }
+}
+function trim(now){
+  const lim = now - 35;
+  for (const k in S.hist){ const a = S.hist[k]; let i = 0; while (i < a.length && (a[i].t ?? a[i]) < lim) i++; if (i) a.splice(0, i); }
+}
+
+// ---------- render ----------
+function render(){
+  let g=0, a=0, r=0, sum=0, n=0;
+  for (const m of IND){
+    const on = m.ready && m.target != null, v = on ? Math.round(m.score) : null;
+    if (v == null){
+      m.v.textContent = (!m.ready && S.running) ? 'kal.' : '–';
+      m.v.style.color = 'var(--muted)'; m.dot.style.background = '#3A4450'; m.tile.style.borderColor = 'var(--line)';
+      m.segs.forEach(s => s.style.background = 'var(--line)'); m.light.style.background = 'var(--line)';
+      continue;
+    }
+    const c = colOf(v);
+    m.v.textContent = v; m.v.style.color = c; m.dot.style.background = c; m.tile.style.borderColor = brdOf(v);
+    m.segs.forEach((s,i) => s.style.background = i < v ? colOf(i+1) : 'var(--line)');
+    m.light.style.background = c;
+    if (v >= 7) r++; else if (v >= 4) a++; else g++;
+    sum += m.score; n++;
+  }
+  $('cG').textContent = g + ' v norme'; $('cA').textContent = a + ' mierne'; $('cR').textContent = r + ' vysoko';
+  let label, col;
+  if (!S.running && !n){ label = 'Čaká na spustenie'; col = 'var(--muted)'; }
+  else if (!n){ label = 'Kalibrácia…'; col = 'var(--teal)'; }
+  else if (r >= 4){ label = 'Vysoký stres'; col = '#F87171'; }
+  else if (r + a >= 3){ label = 'Mierna nervozita'; col = '#FFB020'; }
+  else { label = 'Pokojný prejav'; col = '#22C55E'; }
+  $('state').textContent = label; $('state').style.color = col;
+  S.idx = n ? Math.round(sum/n*10) : 0;
+  const gc = !n ? '#3A4450' : S.idx < 35 ? '#2EE6C5' : S.idx < 60 ? '#FFB020' : '#EF4444';
+  $('gArc').setAttribute('stroke-dasharray', (S.idx/100*251.3).toFixed(1) + ' 251.3'); $('gArc').setAttribute('stroke', gc);
+  $('gNum').textContent = n ? S.idx : '–';
+  $('gLabel').textContent = !n ? '—' : S.idx < 20 ? 'Nízky' : S.idx < 35 ? 'Mierny' : S.idx < 60 ? 'Zvýšený' : 'Vysoký';
+  $('gLabel').style.color = n ? gc : 'var(--muted)';
+  // calibration
+  const ready = IND.filter(m => m.ready).length, prog = Math.min(1, S.active*1000/CALIB_MS);
+  $('calBar').style.width = (prog*100).toFixed(0) + '%';
+  $('calState').textContent = !S.running && !S.active ? '—' : ready === IND.length ? 'Hotová' : prog < 1 ? 'Prebieha' : `Hotová ${ready}/10`;
+  $('calState').style.color = ready ? 'var(--teal)' : 'var(--muted)';
+  const P = IND[0], L = IND[2], B = IND[6];
+  $('calText').textContent = ready
+    ? `Normál: ${P.ready ? Math.round(P.mean)+' Hz' : '– Hz'} · ${L.ready ? Math.round(L.mean)+' dBFS' : '– dBFS'} · ${B.ready ? Math.round(B.mean)+' žmurk./min' : '– žmurk.'}`
+      + (ready < IND.length ? ' · zvyšné čakajú na reč/tvár' : '')
+    : 'Prvých 12 s hovor normálne, apka si zistí normál.';
+  // readouts
+  const rd = S.read || {};
+  const pm = rd.pitch && rd.pitch.length >= 3 ? med(rd.pitch) : null;
+  $('rPitch').textContent = pm ? Math.round(pm) + ' Hz' + (P.ready ? ` (${pm >= P.mean ? '+' : ''}${Math.round((pm/P.mean - 1)*100)} %)` : '') : '–';
+  $('rDb').textContent = S.running ? Math.round(S.curDb) + ' dBFS' : '–';
+  $('rTempo').textContent = rd.tempo != null ? rd.tempo.toFixed(1) + ' slab./s' : '–';
+  $('rPause').textContent = rd.pause != null ? Math.round(rd.pause*100) + ' %' : '–';
+  $('rBlink').textContent = rd.blink != null ? Math.round(rd.blink) + ' / min' : '–';
+  $('rFace').textContent = !S.fl ? 'model sa načítava' : S.faceSeen ? 'zachytená' : 'nenájdená';
+}
+function pushTL(){ S.tl.push({ db:S.curDb, v:S.curDb > S.silThr, s:S.idx }); if (S.tl.length > 300) S.tl.shift(); }
+function drawTL(){
+  const c = $('timeline'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W*dpr) || c.height !== Math.round(H*dpr)){ c.width = Math.round(W*dpr); c.height = Math.round(H*dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const n = 300, bw = W/n;
+  S.tl.forEach((b, i) => {
+    const x = W - (S.tl.length - i)*bw;
+    let h, col;
+    if (!b.v){ h = 3; col = '#3A4450'; }
+    else { h = Math.max(4, Math.min(1, (b.db + 60)/50) * H); col = b.s < 35 ? '#2EE6C5' : b.s < 60 ? '#FFB020' : '#EF4444'; }
+    g.fillStyle = col; g.fillRect(x, (H - h)/2, Math.max(1, bw - 1), h);
+  });
+}
+function drawChips(){
+  const vid = $('vid');
+  $('chipTime').textContent = S.mode === 'live'
+    ? (S.running ? '● ŽIVÉ ' : '') + mmss(S.active)
+    : mmss(vid.currentTime || 0) + ' / ' + mmss(vid.duration || 0);
+  $('chipTime').style.color = S.mode === 'live' && S.running ? 'var(--orange)' : 'var(--text)';
+  const cf = $('chipFace');
+  if (!S.fl){ cf.textContent = 'Model tváre: načítavam…'; cf.style.color = 'var(--muted)'; }
+  else if (S.faceSeen){ cf.textContent = 'Tvár zachytená'; cf.style.color = 'var(--teal)'; }
+  else { cf.textContent = 'Tvár nenájdená'; cf.style.color = 'var(--muted)'; }
+}
+
+// ---------- marks ----------
+function renderMarks(){
+  const el = $('marks');
+  if (!S.marks.length){ el.innerHTML = '<span class="muted">Ťukni na „Označiť“ pri dôležitej otázke.</span>'; return; }
+  el.innerHTML = S.marks.map((m, i) => {
+    const c = m.idx < 35 ? '#2EE6C5' : m.idx < 60 ? '#FFB020' : '#EF4444';
+    const t = m.idx < 35 ? 'nízka' : m.idx < 60 ? 'stredná' : 'vysoká';
+    return `<div class="mark"><b>${m.t}</b>Úsek ${String(S.marks.length - i).padStart(2,'0')} · index ${m.idx}<span style="color:${c}">${t}</span></div>`;
+  }).join('');
+}
+$('btnMark').onclick = () => {
+  if (!S.running) return;
+  const t = S.mode === 'video' ? mmss($('vid').currentTime) : mmss(S.active);
+  S.marks.unshift({ t, idx:S.idx }); if (S.marks.length > 8) S.marks.pop(); renderMarks();
+};
+
+// ---------- modes ----------
+function showOverlay(){
+  $('overlay').hidden = false;
+  if (S.mode === 'video'){
+    $('ovTitle').textContent = 'Nahraj video';
+    $('ovText').textContent = 'Vyber video z telefónu (napr. MP4). Prvých 12 s sa apka kalibruje na normálny prejav hovoriaceho, potom ukazuje odchýlky.';
+    $('ovBtn').textContent = 'Vybrať video';
+  } else {
+    $('ovTitle').textContent = 'Živá kamera';
+    $('ovText').textContent = 'Apka použije prednú kameru a mikrofón. Všetko sa spracúva len v tomto zariadení, nič sa neodosiela. Prvých 12 s hovor normálne – kalibrácia.';
+    $('ovBtn').textContent = 'Spustiť kameru';
+  }
+}
+function setStartBtn(){
+  const b = $('btnStart');
+  b.textContent = S.running ? 'Zastaviť' : 'Spustiť kameru';
+  b.className = 'btn ' + (S.running ? 'stop' : 'primary');
+}
+function stopAll(){
+  S.running = false; stopRec();
+  if (S.stream){ S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+  if (S.src){ try { S.src.disconnect(); } catch {} S.src = null; }
+  const vid = $('vid'); vid.pause();
+  if (S.videoSrc){ try { S.videoSrc.disconnect(); } catch {} }
+  setStartBtn();
+}
+function setMode(mode){
+  stopAll(); S.mode = mode;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.mode === mode));
+  const vid = $('vid'); vid.srcObject = null; vid.removeAttribute('src'); vid.load(); vid.controls = false;
+  $('stage').classList.toggle('mirror', mode === 'live');
+  $('btnFile').hidden = mode !== 'video'; $('btnStart').hidden = mode !== 'live';
+  $('indTitle').textContent = mode === 'live' ? 'Indikátory naživo' : 'Indikátory';
+  $('recNote').textContent = mode === 'live' ? 'Prepis sa spustí s kamerou (Chrome).' : 'Prepis funguje len v režime Živá kamera (Chrome).';
+  resetAll(); drawFace(null); showOverlay(); render();
+}
+async function startVideo(file){
+  stopAll(); await ensureCtx();
+  const vid = $('vid'); vid.srcObject = null; vid.muted = false; vid.controls = true; vid.src = URL.createObjectURL(file);
+  if (!S.videoSrc) S.videoSrc = S.ctx.createMediaElementSource(vid);
+  makeAnalyser(); S.videoSrc.connect(S.an); S.videoSrc.connect(S.ctx.destination);
+  resetAll(); S.running = true; $('overlay').hidden = true;
+  try { await vid.play(); } catch {}
+}
+async function startLive(){
+  stopAll(); await ensureCtx();
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:{ ideal:1280 }, height:{ ideal:720 } },
+      audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+    });
+  } catch (e) {
+    $('ovStatus').textContent = 'Kamera alebo mikrofón nie sú povolené. Povoľ ich v nastaveniach prehliadača.';
+    return;
+  }
+  const vid = $('vid'); vid.controls = false; vid.removeAttribute('src'); vid.srcObject = S.stream; vid.muted = true;
+  try { await vid.play(); } catch {}
+  makeAnalyser(); S.src = S.ctx.createMediaStreamSource(S.stream); S.src.connect(S.an);
+  resetAll(); S.running = true; $('overlay').hidden = true; setStartBtn(); startRec();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { if (t.dataset.mode !== S.mode) setMode(t.dataset.mode); });
+$('btnFile').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; if (f) startVideo(f); e.target.value = ''; };
+$('ovBtn').onclick = () => { if (S.mode === 'video') $('file').click(); else startLive(); };
+$('btnStart').onclick = () => { if (S.running){ stopAll(); showOverlay(); render(); } else startLive(); };
+$('btnRecal').onclick = () => { resetMetrics(); render(); };
+$('vid').addEventListener('seeking', () => { if (S.mode === 'video') clearHist(); });
+
+// ---------- loops ----------
+function loop(){
+  requestAnimationFrame(loop);
+  const now = performance.now()/1000, dt = S.lastT ? Math.min(.1, now - S.lastT) : 0; S.lastT = now;
+  const vid = $('vid');
+  const measuring = S.running && (S.mode === 'live' || (!vid.paused && !vid.ended));
+  if (measuring){ S.active += dt; audioFrame(now); faceFrame(now); }
+  if (now - S.lastTL >= .1){ S.lastTL = now; if (measuring) pushTL(); drawTL(); drawChips(); }
+}
+setInterval(() => {
+  const vid = $('vid'), now = performance.now()/1000;
+  const measuring = S.running && (S.mode === 'live' || (!vid.paused && !vid.ended));
+  if (measuring){ trim(now); computeRaw(now); updateMetrics(); }
+  render();
+}, 200);
+showOverlay(); render(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
