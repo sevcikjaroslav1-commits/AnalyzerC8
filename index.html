@@ -80,12 +80,30 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 .mini .mcell span{font:600 9px Inter,sans-serif;color:var(--muted);white-space:nowrap}
 .mini .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--muted)}
 .mini .mstate{font:700 15px 'Space Grotesk',sans-serif}
+/* vyhodnotenie */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.klab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.kbig{font:700 34px 'Space Grotesk',sans-serif}
+.chart{position:relative;height:200px;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;gap:2px}
+.chart .col{flex:1 1 0;min-width:2px;border-radius:2px 2px 0 0}
+.chart .th{position:absolute;left:0;right:0;border-top:1px dashed}
+.chart .mk{position:absolute;top:0;bottom:0;border-left:2px solid var(--text)}
+.chart .mk span{position:absolute;top:-2px;left:5px;font:600 11px Inter,sans-serif;background:var(--panel);padding:2px 5px;border-radius:4px;white-space:nowrap}
+.xaxis{display:flex;justify-content:space-between;font:400 11px 'JetBrains Mono',monospace;color:var(--muted);margin-top:6px}
+.hrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+.hrow .hn{width:120px;flex:none;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .hc{flex:1;min-width:0;display:flex;gap:2px}
+.hrow .hc i{flex:1 1 0;min-width:2px;height:16px;border-radius:3px}
+.hrow .hv{width:64px;flex:none;text-align:right;font:600 12px 'JetBrains Mono',monospace}
+.mom{padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:10px}
+.rcols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+@media print{.noprint{display:none!important}#main{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media (max-width:980px){body.live .mini{display:block}body.live .indcard{order:10}body.live .banner{display:none}.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
 @media (max-width:520px){.tile .nm{font-size:12px}.tile .v{font-size:14px}.tile{padding:9px 10px}.app{padding:12px}.tab{padding:0 12px}.brand small{display:none}.stage{aspect-ratio:3/4}}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="main">
 <header>
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#2EE6C5" stroke-width="2"/><path d="M8 17h3l2-6 3 12 3-9 2 3h5" fill="none" stroke="#2EE6C5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -99,6 +117,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
     <button id="btnFile" class="btn" type="button">Nahrať video</button>
     <button id="btnStart" class="btn primary" type="button" hidden>Spustiť kameru</button>
     <button id="btnRecal" class="btn" type="button">Prekalibrovať</button>
+    <button id="btnEval" class="btn primary" type="button" hidden>Vyhodnotiť</button>
   </div>
   <input id="file" type="file" accept="video/*" hidden>
 </header>
@@ -128,7 +147,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
       <div class="overlay" id="overlay">
         <h3 id="ovTitle">Nahraj video</h3>
         <p id="ovText"></p>
-        <button class="btn primary" id="ovBtn" type="button">Vybrať video</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn primary" id="ovBtn" type="button">Vybrať video</button><button class="btn" id="ovBtn2" type="button" hidden></button></div>
         <span class="muted" id="ovStatus">Načítavam model tváre…</span>
       </div>
     </div>
@@ -176,6 +195,42 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
       <div class="row"><h2>Označené úseky</h2><button class="btn" id="btnMark" type="button" style="height:36px">+ Označiť</button></div>
       <div class="marks" id="marks"><span class="muted">Ťukni na „Označiť“ pri dôležitej otázke.</span></div>
     </div>
+  </aside>
+</div>
+</div>
+
+<div class="app" id="report" hidden>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#2EE6C5" stroke-width="2"/><path d="M8 17h3l2-6 3 12 3-9 2 3h5" fill="none" stroke="#2EE6C5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b style="font:700 22px 'Space Grotesk',sans-serif">Vyhodnotenie</b><div id="rMeta" class="muted" style="font-size:12px;margin-top:2px"></div></div>
+  </div>
+  <div class="actions noprint">
+    <button id="btnBack" class="btn" type="button">← Späť</button>
+    <button id="btnShare" class="btn" type="button">Zdieľať</button>
+    <button id="btnPdf" class="btn" type="button">Uložiť PDF</button>
+    <button id="btnNew" class="btn primary" type="button">Nová analýza</button>
+  </div>
+</header>
+<div class="kgrid">
+  <div class="card"><div class="klab">Priemerný index</div><div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><span class="kbig" id="kAvg">–</span><span id="kAvgL" style="font-weight:600"></span></div><div class="muted" style="font-size:13px;margin-top:4px">celý záznam oproti normálu</div></div>
+  <div class="card"><div class="klab">Najvyšší index</div><div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><span class="kbig" id="kMax">–</span><span id="kMaxT" style="font:600 14px 'JetBrains Mono',monospace;color:var(--muted)"></span></div><div class="muted" id="kMaxN" style="font-size:13px;margin-top:4px"></div></div>
+  <div class="card"><div class="klab">Rozdelenie času</div><div style="display:flex;height:16px;border-radius:6px;overflow:hidden;gap:2px;margin-top:12px"><div id="dG" style="background:#22C55E"></div><div id="dA" style="background:#FFB020"></div><div id="dR" style="background:#EF4444"></div></div><div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;margin-top:8px;flex-wrap:wrap"><span id="dGt" style="color:#86EFAC"></span><span id="dAt" style="color:#F2D89A"></span><span id="dRt" style="color:#FCA5A5"></span></div></div>
+  <div class="card"><div class="klab">Normál z kalibrácie</div><div id="kNorm" style="font:600 14px 'JetBrains Mono',monospace;margin-top:12px;line-height:1.7"></div></div>
+</div>
+<section class="card">
+  <div class="row"><h2>Index odchýlky v čase</h2><span class="muted">zelená 0–34 · oranžová 35–59 · červená 60+ · biela čiara = označený úsek</span></div>
+  <div style="margin-top:22px"><div class="chart" id="chart"></div><div class="xaxis" id="xaxis"></div></div>
+</section>
+<div class="rcols">
+  <section class="card" style="flex:999 1 560px;min-width:0">
+    <div class="row"><h2>10 indikátorov v čase</h2><span class="muted" id="heatNote">priemer / maximum</span></div>
+    <div id="heat" style="margin-top:6px"></div>
+  </section>
+  <aside style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:14px">
+    <section class="card"><h2>Najvýraznejšie momenty</h2><div id="moments"></div></section>
+    <section class="card"><h2>Označené úseky</h2><div class="marks" id="rMarks"></div></section>
+    <div class="banner" style="line-height:1.5">Vyhodnotenie ukazuje odchýlky od normálu (stres, váhanie). Nie je to dôkaz, či človek hovoril pravdu.</div>
   </aside>
 </div>
 </div>
@@ -228,7 +283,7 @@ const S = {
 };
 function clearHist(){ S.hist = { db:[], pitch:[], onset:[], face:[], blink:[], filler:[] }; S.prevFace = null; S.env = null; }
 function resetMetrics(){ for (const m of IND){ m.base=[]; m.ready=false; m.score=0; m.target=null; m.raw=null; } S.active = 0; }
-function resetAll(){ clearHist(); resetMetrics(); S.tl = []; S.idx = 0; S.tokens = []; S.lastWord=''; S.interim=''; S.marks=[]; renderMarks(); renderTranscript(); }
+function resetAll(){ clearHist(); resetMetrics(); S.session = []; S.lastRecT = -1; S.tl = []; S.idx = 0; S.tokens = []; S.lastWord=''; S.interim=''; S.marks=[]; renderMarks(); renderTranscript(); }
 clearHist(); resetMetrics();
 
 // ---------- face model ----------
@@ -487,7 +542,8 @@ function render(){
   else if (r + a >= 3){ label = 'Mierna nervozita'; col = '#FFB020'; }
   else { label = 'Pokojný prejav'; col = '#22C55E'; }
   $('state').textContent = label; $('state').style.color = col; $('mState').textContent = label; $('mState').style.color = col;
-  S.idx = n ? Math.round(sum/n*10) : 0;
+  S.idx = n ? Math.round(sum/n*10) : 0; S.nLive = n;
+  $('btnEval').hidden = !(S.session && S.session.length >= 5);
   const gc = !n ? '#3A4450' : S.idx < 35 ? '#2EE6C5' : S.idx < 60 ? '#FFB020' : '#EF4444';
   $('gArc').setAttribute('stroke-dasharray', (S.idx/100*251.3).toFixed(1) + ' 251.3'); $('gArc').setAttribute('stroke', gc);
   $('gNum').textContent = n ? S.idx : '–';
@@ -551,13 +607,23 @@ function renderMarks(){
 }
 $('btnMark').onclick = () => {
   if (!S.running) return;
-  const t = S.mode === 'video' ? mmss($('vid').currentTime) : mmss(S.active);
-  S.marks.unshift({ t, idx:S.idx }); if (S.marks.length > 8) S.marks.pop(); renderMarks();
+  const sec = S.mode === 'video' ? $('vid').currentTime : S.active, t = mmss(sec);
+  S.marks.unshift({ t, sec, idx:S.idx }); if (S.marks.length > 8) S.marks.pop(); renderMarks();
 };
 
 // ---------- modes ----------
-function showOverlay(){
-  $('overlay').hidden = false;
+function showOverlay(done){
+  $('overlay').hidden = false; S.ovDone = !!done;
+  const canEval = S.session && S.session.length >= 5;
+  $('ovBtn2').hidden = true;
+  if (done && canEval){
+    $('ovTitle').textContent = S.mode === 'video' ? 'Video skončilo' : 'Meranie zastavené';
+    $('ovText').textContent = `Zaznamenané ${mmss(S.session[S.session.length-1].t - S.session[0].t + 1)} meraní. Pozri si kompletné vyhodnotenie s grafmi.`;
+    $('ovBtn').textContent = 'Vyhodnotiť';
+    $('ovBtn2').hidden = false; $('ovBtn2').textContent = S.mode === 'video' ? 'Iné video' : 'Spustiť znova';
+    return;
+  }
+  S.ovDone = false;
   if (S.mode === 'video'){
     $('ovTitle').textContent = 'Nahraj video';
     $('ovText').textContent = 'Vyber video z telefónu (napr. MP4). Prvých 12 s sa apka kalibruje na normálny prejav hovoriaceho, potom ukazuje odchýlky.';
@@ -619,10 +685,99 @@ async function startLive(){
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { if (t.dataset.mode !== S.mode) setMode(t.dataset.mode); });
 $('btnFile').onclick = () => $('file').click();
 $('file').onchange = e => { const f = e.target.files[0]; if (f) startVideo(f); e.target.value = ''; };
-$('ovBtn').onclick = () => { if (S.mode === 'video') $('file').click(); else startLive(); };
-$('btnStart').onclick = () => { if (S.running){ stopAll(); showOverlay(); render(); } else startLive(); };
+$('ovBtn').onclick = () => { if (S.ovDone) openReport(); else if (S.mode === 'video') $('file').click(); else startLive(); };
+$('ovBtn2').onclick = () => { if (S.mode === 'video') $('file').click(); else startLive(); };
+$('btnEval').onclick = () => openReport();
+$('vid').addEventListener('ended', () => { if (S.mode === 'video'){ render(); showOverlay(true); } });
+$('btnStart').onclick = () => { if (S.running){ stopAll(); render(); showOverlay(true); } else startLive(); };
 $('btnRecal').onclick = () => { resetMetrics(); render(); };
 $('vid').addEventListener('seeking', () => { if (S.mode === 'video') clearHist(); });
+
+
+// ---------- vyhodnotenie ----------
+const lvlC = v => v >= 60 ? '#EF4444' : v >= 35 ? '#FFB020' : '#22C55E';
+const lvlT = v => v >= 60 ? 'Vysoký' : v >= 35 ? 'Zvýšený' : v >= 20 ? 'Mierny' : 'Nízky';
+function bins(arr, n, f){
+  const L = arr.length, k = Math.min(n, L), out = [];
+  for (let b=0;b<k;b++){
+    const part = arr.slice(Math.floor(b*L/k), Math.max(Math.floor(b*L/k)+1, Math.floor((b+1)*L/k)));
+    const vals = part.map(f).filter(v => v != null);
+    out.push(vals.length ? avg(vals) : null);
+  }
+  return out;
+}
+function openReport(){
+  const ses = S.session || [];
+  if (ses.length < 5) return;
+  if (S.running && S.mode === 'live'){ stopAll(); showOverlay(true); }
+  $('vid').pause();
+  const t0 = ses[0].t, t1 = ses[ses.length-1].t, dur = Math.max(1, t1 - t0 + 1);
+  const when = new Date().toLocaleString('sk-SK', { day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  $('rMeta').textContent = `${S.mode === 'live' ? 'Živá kamera' : 'Video súbor'} · ${when} · trvanie ${mmss(dur)}`;
+  const idxs = ses.map(x => x.idx), a = Math.round(avg(idxs));
+  let mi = 0; idxs.forEach((v,i) => { if (v > idxs[mi]) mi = i; });
+  $('kAvg').textContent = a; $('kAvgL').textContent = lvlT(a); $('kAvgL').style.color = lvlC(a);
+  $('kMax').textContent = idxs[mi]; $('kMax').style.color = lvlC(idxs[mi]); $('kMaxT').textContent = 'v čase ' + mmss(ses[mi].t);
+  const nearMark = (S.marks || []).find(m => Math.abs(m.sec - ses[mi].t) < 10);
+  $('kMaxN').textContent = nearMark ? 'blízko označeného úseku ' + nearMark.t : 'najväčšia odchýlka od normálu';
+  const g = idxs.filter(v => v < 35).length, am = idxs.filter(v => v >= 35 && v < 60).length, r = idxs.length - g - am;
+  const pc = x => Math.round(x/idxs.length*100);
+  $('dG').style.width = pc(g)+'%'; $('dA').style.width = pc(am)+'%'; $('dR').style.width = pc(r)+'%';
+  $('dGt').textContent = pc(g)+' % v norme'; $('dAt').textContent = pc(am)+' % mierne'; $('dRt').textContent = pc(r)+' % vysoko';
+  const P = IND[0], L = IND[2], T = IND[3], B = IND[6], f = (m, d, u) => m.ready ? m.mean.toFixed(d).replace('.', ',') + ' ' + u : '–';
+  const nl = [f(P,0,'Hz'), f(L,0,'dBFS'), f(T,1,'slab./s'), f(B,0,'žmurk./min')].filter(x => x !== '–');
+  $('kNorm').innerHTML = nl.length ? nl.slice(0,2).join(' · ') + (nl.length > 2 ? '<br>' + nl.slice(2).join(' · ') : '') : '–';
+  // graf indexu
+  const cols = bins(ses, 84, x => x.idx);
+  let h = '<div class="th" style="bottom:60%;border-color:#4A1D22"></div><div class="th" style="bottom:35%;border-color:#3A3018"></div>';
+  h += cols.map(v => `<div class="col" style="height:${Math.max(2, v)}%;background:${lvlC(v)}"></div>`).join('');
+  [...(S.marks || [])].reverse().forEach((m, i) => {
+    if (m.sec == null || m.sec < t0 || m.sec > t1 + 1) return;
+    const x = (m.sec - t0) / dur * 100;
+    h += `<div class="mk" style="left:${x.toFixed(1)}%"><span>Úsek ${String(i+1).padStart(2,'0')}</span></div>`;
+  });
+  $('chart').innerHTML = h;
+  $('xaxis').innerHTML = [0,.25,.5,.75,1].map(q => `<span>${mmss(t0 + q*(dur-1))}</span>`).join('');
+  // mapa indikátorov
+  const cells = Math.min(42, ses.length), sec = Math.max(1, Math.round(dur / cells));
+  $('heatNote').textContent = `štvorček ≈ ${sec} s · priemer / maximum`;
+  $('heat').innerHTML = IND.map((m, k) => {
+    const bs = bins(ses, 42, x => x.s[k]);
+    const all = ses.map(x => x.s[k]).filter(v => v != null);
+    const av = all.length ? avg(all) : null, mx = all.length ? Math.max(...all) : null;
+    const c = v => v == null ? '#1E252D' : colOf(Math.round(v));
+    return `<div class="hrow"><span class="hn">${m.name}</span><div class="hc">${bs.map(v => `<i style="background:${c(v)}"></i>`).join('')}</div>`
+      + `<span class="hv">${av == null ? '<span style="color:var(--muted)">–</span>' : `<span style="color:${c(av)}">${av.toFixed(1).replace('.', ',')}</span><span style="color:var(--muted)"> / </span><span style="color:${c(mx)}">${mx}</span>`}</span></div>`;
+  }).join('');
+  // najvýraznejšie momenty
+  const order = ses.map((x,i) => i).sort((p,q) => ses[q].idx - ses[p].idx), pick = [];
+  for (const i of order){ if (pick.length >= 3) break; if (pick.every(j => Math.abs(ses[j].t - ses[i].t) > 8)) pick.push(i); }
+  $('moments').innerHTML = pick.map(i => {
+    const x = ses[i], c = lvlC(x.idx);
+    const bg = x.idx >= 60 ? '#1C1012;border:1px solid #4A1D22' : x.idx >= 35 ? '#1A1710;border:1px solid #3A3018' : '#0F1318;border:1px solid #1E252D';
+    const top = IND.map((m,k) => ({ n:m.name, v:x.s[k] })).filter(o => o.v != null && o.v >= 4).sort((p,q) => q.v - p.v).slice(0,4);
+    return `<div class="mom" style="background:${bg}"><div style="display:flex;justify-content:space-between"><b style="font-family:'JetBrains Mono',monospace;color:${c}">${mmss(x.t)}</b><b style="color:${c}">index ${x.idx}</b></div>`
+      + `<div style="color:#C9D1DA">${top.length ? top.map(o => o.n + ' ' + o.v).join(' · ') : 'bez výraznej odchýlky'}</div></div>`;
+  }).join('');
+  // označené úseky
+  const mk = [...(S.marks || [])].reverse();
+  $('rMarks').innerHTML = mk.length ? mk.map((m,i) => {
+    const t = m.idx >= 60 ? 'vysoká' : m.idx >= 35 ? 'stredná' : 'nízka';
+    return `<div class="mark"><b>${m.t}</b>Úsek ${String(i+1).padStart(2,'0')}<span style="color:${lvlC(m.idx)}">${m.idx} · ${t}</span></div>`;
+  }).join('') : '<span class="muted">Žiadne označené úseky.</span>';
+  S.reportText = `AnalyzerC8 – vyhodnotenie\n${$('rMeta').textContent}\nPriemerný index: ${a} (${lvlT(a)})\nNajvyšší index: ${idxs[mi]} v čase ${mmss(ses[mi].t)}\nV norme ${pc(g)} % · mierne ${pc(am)} % · vysoko ${pc(r)} %\n(Meria odchýlky od normálu, nie pravdivosť.)`;
+  $('main').hidden = true; $('report').hidden = false; window.scrollTo(0, 0);
+}
+function closeReport(){ $('report').hidden = true; $('main').hidden = false; window.scrollTo(0, 0); }
+$('btnBack').onclick = closeReport;
+$('btnNew').onclick = () => { closeReport(); setMode(S.mode); };
+$('btnPdf').onclick = () => { if (window.AndroidC8 && AndroidC8.print) AndroidC8.print(); else window.print(); };
+$('btnShare').onclick = async () => {
+  const txt = S.reportText || '';
+  if (window.AndroidC8 && AndroidC8.share) return AndroidC8.share(txt);
+  try { if (navigator.share) return await navigator.share({ title:'AnalyzerC8', text:txt }); } catch { return; }
+  try { await navigator.clipboard.writeText(txt); $('btnShare').textContent = 'Skopírované ✓'; setTimeout(() => $('btnShare').textContent = 'Zdieľať', 2000); } catch {}
+};
 
 // ---------- loops ----------
 function loop(){
@@ -638,6 +793,13 @@ setInterval(() => {
   const measuring = S.running && (S.mode === 'live' || (!vid.paused && !vid.ended));
   if (measuring){ trim(now); computeRaw(now); updateMetrics(); }
   render();
+  if (measuring && S.nLive){
+    const t = S.mode === 'video' ? vid.currentTime : S.active;
+    if (t - S.lastRecT >= 1 || t < S.lastRecT){
+      S.lastRecT = t;
+      S.session.push({ t, idx:S.idx, s: IND.map(m => (m.ready && m.target != null) ? Math.round(m.score) : null) });
+    }
+  }
 }, 200);
 showOverlay(); render(); requestAnimationFrame(loop);
 </script>

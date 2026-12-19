@@ -2,7 +2,11 @@ package sk.vespal.analyzerc8
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.JavascriptInterface
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.PermissionRequest
@@ -80,6 +84,8 @@ class MainActivity : ComponentActivity() {
             allowContentAccess = true
         }
 
+        web.addJavascriptInterface(Bridge(), "AndroidC8")
+
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView,
@@ -124,6 +130,28 @@ class MainActivity : ComponentActivity() {
         })
 
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+    // Vyhodnotenie: uloženie do PDF (systémová tlač) a zdieľanie textu
+    inner class Bridge {
+        @JavascriptInterface
+        fun print() = runOnUiThread {
+            val pm = getSystemService(PRINT_SERVICE) as PrintManager
+            pm.print(
+                "AnalyzerC8 vyhodnotenie",
+                web.createPrintDocumentAdapter("AnalyzerC8-vyhodnotenie"),
+                PrintAttributes.Builder().build()
+            )
+        }
+
+        @JavascriptInterface
+        fun share(text: String) = runOnUiThread {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            startActivity(Intent.createChooser(send, "Zdieľať vyhodnotenie"))
+        }
     }
 
     override fun onPause() { super.onPause(); web.onPause() }
