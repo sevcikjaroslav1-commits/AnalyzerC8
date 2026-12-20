@@ -58,8 +58,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Súbory apky (index.html, model tváre, wasm, písma) so správnym typom obsahu
+        val assetHandler = WebViewAssetLoader.PathHandler { path ->
+            try {
+                val mime = mimeOf(path)
+                WebResourceResponse(mime, if (mime.startsWith("text/")) "utf-8" else null, assets.open(path))
+            } catch (e: Exception) {
+                null
+            }
+        }
         val loader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", assetHandler)
             .build()
 
         val root = FrameLayout(this).apply { setBackgroundColor(0xFF0A0C0F.toInt()) }
@@ -130,6 +139,19 @@ class MainActivity : ComponentActivity() {
         })
 
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+    private fun mimeOf(path: String) = when (path.substringAfterLast('.', "").lowercase()) {
+        "html", "htm" -> "text/html"
+        "js", "mjs" -> "text/javascript"
+        "css" -> "text/css"
+        "json" -> "application/json"
+        "wasm" -> "application/wasm"
+        "woff2" -> "font/woff2"
+        "woff" -> "font/woff"
+        "png" -> "image/png"
+        "svg" -> "image/svg+xml"
+        else -> "application/octet-stream"
     }
 
     // Vyhodnotenie: uloženie do PDF (systémová tlač) a zdieľanie textu

@@ -29,6 +29,25 @@ jobs:
       - name: Skopírovať webovú apku do assets
         run: mkdir -p app/src/main/assets && cp index.html app/src/main/assets/index.html
 
+      - name: Pribaliť model tváre a písma (apka funguje bez internetu)
+        run: |
+          set -e
+          A="$GITHUB_WORKSPACE/app/src/main/assets"
+          mkdir -p "$A/mediapipe/wasm" "$A/fonts/files" /tmp/pk
+          cd /tmp/pk
+          npm pack @mediapipe/tasks-vision@0.10.14 @fontsource/inter@5 @fontsource/space-grotesk@5 @fontsource/jetbrains-mono@5
+          for f in *.tgz; do mkdir -p "${f%.tgz}"; tar xzf "$f" -C "${f%.tgz}"; done
+          cp mediapipe-tasks-vision-*/package/vision_bundle.mjs "$A/mediapipe/"
+          cp mediapipe-tasks-vision-*/package/wasm/* "$A/mediapipe/wasm/"
+          curl -fsSL -o "$A/mediapipe/face_landmarker.task" \
+            https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          for spec in inter:400,500,600 space-grotesk:500,700 jetbrains-mono:400,600; do
+            n="${spec%%:*}"
+            for w in $(echo "${spec#*:}" | tr , ' '); do cp fontsource-$n-*/package/$w.css "$A/fonts/$n-$w.css"; done
+            cp fontsource-$n-*/package/files/$n-latin-*normal.woff2 "$A/fonts/files/"
+          done
+          ls -la "$A" "$A/mediapipe" "$A/fonts"
+
       - name: Zostaviť debug APK (na inštaláciu do telefónu)
         run: gradle :app:assembleDebug --stacktrace
 
