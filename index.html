@@ -45,7 +45,14 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 .cg{background:#0F1A14;border:1px solid #1D3B29;color:#86EFAC}
 .ca{background:#1A1710;border:1px solid #3A3018;color:#F2D89A}
 .cr{background:#1C1012;border:1px solid #4A1D22;color:#FCA5A5}
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:start}
+.tile.wide{grid-column:span 2;order:-1}
+.hrline{display:flex;align-items:center;gap:10px}
+.hrline .bpm{font:600 24px 'JetBrains Mono',monospace}
+.hrline .unit{font-size:12px;color:var(--muted)}
+.hrline canvas{flex:1;min-width:0;height:30px}
+.hrnote{font-size:11px;color:var(--muted)}
+.mcell.first{order:-1}
 .tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;transition:border-color .3s}
 .tile .top{display:flex;align-items:center;gap:8px}
 .tile .dot{width:8px;height:8px;border-radius:50%;background:#3A4450;flex:none}
@@ -82,7 +89,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 .mark span{margin-left:auto;font-weight:600}
 /* mobilný riadok indikátorov nad kamerou */
 .mini{display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.mini .mrow{display:flex;gap:4px}
+.mini .mrow{display:flex;gap:3px}
 .mini .mcell{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .mini .mcell i{display:block;width:100%;height:22px;border-radius:5px;background:var(--line);transition:background .3s}
 .mini .mcell span{font:600 9px Inter,sans-serif;color:var(--muted);white-space:nowrap}
@@ -189,6 +196,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
         <div class="kv"><span>Tempo</span><span id="rTempo">–</span></div>
         <div class="kv"><span>Ticho (8 s)</span><span id="rPause">–</span></div>
         <div class="kv"><span>Žmurkanie</span><span id="rBlink">–</span></div>
+        <div class="kv"><span>Tep (odhad)</span><span id="rHr">–</span></div>
         <div class="kv"><span>Tvár</span><span id="rFace">–</span></div>
       </div>
     </div>
@@ -232,7 +240,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 </section>
 <div class="rcols">
   <section class="card" style="flex:999 1 560px;min-width:0">
-    <div class="row"><h2>10 indikátorov v čase</h2><span class="muted" id="heatNote">priemer / maximum</span></div>
+    <div class="row"><h2>11 indikátorov v čase</h2><span class="muted" id="heatNote">priemer / maximum</span></div>
     <div id="heat" style="margin-top:6px"></div>
   </section>
   <aside style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:14px">
@@ -261,7 +269,8 @@ const IND = [
   { id:'blink', short:'Žmur',  name:'Žmurkanie',       dir:'up',   rel:.3,  abs:4 },
   { id:'gaze', short:'Oči',   name:'Pohyb očí',       dir:'up',   rel:.35, abs:.02 },
   { id:'mouth', short:'Ústa',  name:'Napätie úst',     dir:'up',   rel:.35, abs:.03 },
-  { id:'head', short:'Hlava',   name:'Pohyb hlavy',     dir:'up',   rel:.4,  abs:.01 }
+  { id:'head', short:'Hlava',   name:'Pohyb hlavy',     dir:'up',   rel:.4,  abs:.01 },
+  { id:'hr',     short:'Tep',   name:'Tep (odhad)',     dir:'up',   rel:.05, abs:4 }
 ];
 const colOf = v => v >= 7 ? '#EF4444' : v >= 4 ? '#FFB020' : '#22C55E';
 const brdOf = v => v >= 7 ? '#4A1D22' : v >= 4 ? '#3A3018' : '#1E252D';
@@ -274,12 +283,16 @@ const mmss = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s/6
 // ---------- tiles ----------
 for (const m of IND) {
   const t = document.createElement('div'); t.className = 'tile';
-  t.innerHTML = `<div class="top"><span class="dot"></span><span class="nm">${m.name}</span><span class="v">–</span></div><div class="segs">${'<i></i>'.repeat(10)}</div>`;
+  t.innerHTML = `<div class="top"><span class="dot"></span><span class="nm">${m.name}</span><span class="v">–</span></div>`
+    + (m.id === 'hr' ? `<div class="hrline"><b class="bpm">–</b><span class="unit">BPM</span><canvas></canvas></div>` : '')
+    + `<div class="segs">${'<i></i>'.repeat(10)}</div>`
+    + (m.id === 'hr' ? `<div class="hrnote">odhad z farby pokožky · nie lekárske meranie · <span class="hq">čakám na tvár</span></div>` : '');
+  if (m.id === 'hr'){ t.classList.add('wide'); m.bpm = t.querySelector('.bpm'); m.wave = t.querySelector('canvas'); m.hq = t.querySelector('.hq'); }
   $('tiles').appendChild(t);
   m.tile = t; m.dot = t.querySelector('.dot'); m.v = t.querySelector('.v'); m.segs = [...t.querySelectorAll('.segs i')];
   m.light = document.createElement('i'); $('lights').appendChild(m.light);
   const mc = document.createElement('div'); mc.className = 'mcell';
-  mc.innerHTML = `<i></i><span>${m.short}</span>`; $('mRow').appendChild(mc); m.light2 = mc.querySelector('i');
+  mc.innerHTML = `<i></i><span>${m.short}</span>`; if (m.id === 'hr') mc.classList.add('first'); if (m.id === 'hr') m.light.style.order = '-1'; $('mRow').appendChild(mc); m.light2 = mc.querySelector('i');
 }
 
 // ---------- state ----------
@@ -291,7 +304,7 @@ const S = {
   rec:null, recOK:false, tokens:[], lastWord:'', interim:'',
   hist:null, tl:[], idx:0, marks:[]
 };
-function clearHist(){ S.hist = { db:[], pitch:[], onset:[], face:[], blink:[], filler:[] }; S.prevFace = null; S.env = null; }
+function clearHist(){ S.hist = { db:[], pitch:[], onset:[], face:[], blink:[], filler:[], ppg:[] }; S.hr = { bpm:null, q:0, est:[], wave:null, lastCalc:0 }; S.prevFace = null; S.env = null; }
 function resetMetrics(){ for (const m of IND){ m.base=[]; m.ready=false; m.score=0; m.target=null; m.raw=null; } S.active = 0; }
 function resetAll(){ clearHist(); resetMetrics(); S.session = []; S.lastRecT = -1; S.tl = []; S.idx = 0; S.tokens = []; S.lastWord=''; S.interim=''; S.marks=[]; renderMarks(); renderTranscript(); }
 clearHist(); resetMetrics();
@@ -406,6 +419,7 @@ function faceFrame(now){
   }
   S.prevFace = { t:now, gx, gy, yaw, pit };
   S.hist.face.push({ t:now, p:1, gs: blink > .35 ? null : gs, hs, mouth });
+  samplePPG(vid, lm, now);
 }
 function drawFace(lm){
   const c = $('ov'), st = $('stage'), vid = $('vid'), dpr = window.devicePixelRatio || 1;
@@ -468,6 +482,85 @@ function renderTranscript(){
 }
 
 // ---------- metrics ----------
+
+// ---------- tep (rPPG – zmena farby pokožky) ----------
+function samplePPG(vid, lm, now){
+  const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !vh) return;
+  const W = 192, H = Math.max(2, Math.round(W*vh/vw));
+  if (!S.pc){ S.pc = document.createElement('canvas'); S.pctx = S.pc.getContext('2d', { willReadFrequently:true }); }
+  if (S.pc.width !== W || S.pc.height !== H){ S.pc.width = W; S.pc.height = H; }
+  let img; try { S.pctx.drawImage(vid, 0, 0, W, H); img = S.pctx.getImageData(0, 0, W, H).data; } catch { return; }
+  const fw = Math.abs(lm[454].x - lm[234].x), asp = vw/vh;
+  const fh = Math.abs(lm[151].y - lm[10].y);
+  const boxes = [
+    [(lm[10].x + lm[151].x)/2, (lm[10].y + lm[151].y)/2, fw*.32, Math.max(fh*.7, .01)],   // čelo
+    [lm[50].x,  lm[50].y,  fw*.13, fw*.13*asp],                                            // ľavé líce
+    [lm[280].x, lm[280].y, fw*.13, fw*.13*asp]                                             // pravé líce
+  ];
+  let r=0, g=0, b=0, n=0;
+  for (const [cx, cy, bw, bh] of boxes){
+    const x0 = Math.max(0, Math.floor((cx - bw/2)*W)), x1 = Math.min(W, Math.ceil((cx + bw/2)*W));
+    const y0 = Math.max(0, Math.floor((cy - bh/2)*H)), y1 = Math.min(H, Math.ceil((cy + bh/2)*H));
+    for (let y=y0; y<y1; y++) for (let x=x0; x<x1; x++){ const k = (y*W + x)*4; r += img[k]; g += img[k+1]; b += img[k+2]; n++; }
+  }
+  if (n < 12) return;
+  S.hist.ppg.push({ t:now, r:r/n, g:g/n, b:b/n });
+}
+function computeHR(now){
+  const a = inWin(S.hist.ppg, now, 10);
+  const span = a.length > 1 ? a[a.length-1].t - a[0].t : 0;
+  if (a.length < 120 || span < 7){ S.hr.bpm = null; S.hr.q = 0; S.hr.wave = null; return; }
+  const fs = 30, n = Math.floor(span*fs), t0 = a[0].t;
+  const R = new Float64Array(n), G = new Float64Array(n), B = new Float64Array(n);
+  let j = 0;
+  for (let i=0;i<n;i++){
+    const t = t0 + i/fs; while (j < a.length-2 && a[j+1].t < t) j++;
+    const p = a[j], q = a[j+1], u = Math.min(1, Math.max(0, (t - p.t)/Math.max(1e-6, q.t - p.t)));
+    R[i] = p.r + (q.r-p.r)*u; G[i] = p.g + (q.g-p.g)*u; B[i] = p.b + (q.b-p.b)*u;
+  }
+  // POS (Wang et al. 2017) – odolnejšie voči pohybu a svetlu
+  const L = 48, h = new Float64Array(n);
+  for (let s0=0; s0+L<=n; s0++){
+    let mr=0, mg=0, mb=0; for (let i=s0;i<s0+L;i++){ mr+=R[i]; mg+=G[i]; mb+=B[i]; } mr/=L; mg/=L; mb/=L;
+    if (mr < 1 || mg < 1 || mb < 1) continue;
+    const X = new Float64Array(L), Y = new Float64Array(L); let sx=0, sy=0;
+    for (let i=0;i<L;i++){ const rn=R[s0+i]/mr, gn=G[s0+i]/mg, bn=B[s0+i]/mb; X[i]=gn-bn; Y[i]=gn+bn-2*rn; sx+=X[i]; sy+=Y[i]; }
+    sx/=L; sy/=L; let vx=0, vy=0; for (let i=0;i<L;i++){ vx+=(X[i]-sx)**2; vy+=(Y[i]-sy)**2; }
+    const al = Math.sqrt(vx/(vy+1e-12)); let m=0; const hh = new Float64Array(L);
+    for (let i=0;i<L;i++){ hh[i]=X[i]+al*Y[i]; m+=hh[i]; } m/=L;
+    for (let i=0;i<L;i++) h[s0+i] += hh[i]-m;
+  }
+  // odstránenie pomalého trendu (1 s priemer)
+  const d = new Float64Array(n), w = 15;
+  for (let i=0;i<n;i++){ let s=0, c=0; for (let k=Math.max(0,i-w); k<=Math.min(n-1,i+w); k++){ s+=h[k]; c++; } d[i] = h[i] - s/c; }
+  // spektrum 42–180 BPM
+  let best = 0, bf = 0, tot = 0, cnt = 0; const pw = [];
+  for (let f=.7; f<=3.0; f+=1/60){
+    let re=0, im=0;
+    for (let i=0;i<n;i++){ const wv = .5 - .5*Math.cos(2*Math.PI*i/(n-1)), ang = 2*Math.PI*f*i/fs; re += d[i]*wv*Math.cos(ang); im -= d[i]*wv*Math.sin(ang); }
+    const pwr = re*re + im*im; pw.push([f, pwr]); tot += pwr; cnt++;
+    if (pwr > best){ best = pwr; bf = f; }
+  }
+  let near = 0; for (const [f, p] of pw) if (Math.abs(f - bf) <= .1) near += p;
+  const snr = near / Math.max(1e-12, tot - near);
+  S.hr.q = Math.max(0, Math.min(1, (snr - .15)/.6));
+  // vlnovka posledných 5 s na zobrazenie
+  const last = d.slice(Math.max(0, n - 150)); let mx = 1e-9; for (const v of last) mx = Math.max(mx, Math.abs(v));
+  S.hr.wave = Array.from(last, v => v/mx);
+  if (snr < .3){ S.hr.bpm = null; return; }
+  S.hr.est.push(bf*60); if (S.hr.est.length > 5) S.hr.est.shift();
+  S.hr.bpm = med(S.hr.est);
+}
+function drawWave(c, wave, col){
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (!W || !H) return;
+  if (c.width !== Math.round(W*dpr) || c.height !== Math.round(H*dpr)){ c.width = Math.round(W*dpr); c.height = Math.round(H*dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  if (!wave || wave.length < 2) return;
+  g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath();
+  wave.forEach((v,i) => { const x = i/(wave.length-1)*W, y = H/2 - v*(H/2 - 2); i ? g.lineTo(x,y) : g.moveTo(x,y); });
+  g.stroke();
+}
+
 function computeRaw(now){
   const H = S.hist, R = {};
   const db10 = inWin(H.db, now, 10).map(x => x.db);
@@ -500,6 +593,8 @@ function computeRaw(now){
   R.head = hs.length >= 10 ? med(hs) : null;
   const f2 = inWin(H.face, now, 2).filter(x => x.p);
   R.mouth = f2.length >= 8 ? avg(f2.map(x => x.mouth)) : null;
+  if (now - S.hr.lastCalc >= 1){ S.hr.lastCalc = now; computeHR(now); }
+  R.hr = S.hr.bpm;
   for (const m of IND) m.raw = R[m.id];
   S.read = { pitch: inWin(H.pitch, now, 1).map(x=>x.f), pause: R.pause, tempo: R.tempo, blink: R.blink };
 }
@@ -544,6 +639,11 @@ function render(){
     if (v >= 7) r++; else if (v >= 4) a++; else g++;
     sum += m.score; n++;
   }
+  const HM = IND.find(m => m.id === 'hr');
+  HM.bpm.textContent = S.hr.bpm ? Math.round(S.hr.bpm) : '–';
+  HM.hq.textContent = !S.running ? 'čakám na tvár' : !S.faceSeen ? 'tvár nenájdená' : !S.hr.wave ? 'zbieram signál…' : S.hr.bpm == null ? 'signál slabý – nehýb sa, viac svetla' : S.hr.q > .6 ? 'signál dobrý' : 'signál priemerný';
+  drawWave(HM.wave, S.hr.wave, S.hr.bpm ? '#2EE6C5' : '#3A4450');
+  if ($('rHr')) $('rHr').textContent = S.hr.bpm ? Math.round(S.hr.bpm) + ' BPM' + (HM.ready ? ` (${S.hr.bpm >= HM.mean ? '+' : ''}${Math.round((S.hr.bpm/HM.mean - 1)*100)} %)` : '') : '–';
   $('cG').textContent = g + ' v norme'; $('cA').textContent = a + ' mierne'; $('cR').textContent = r + ' vysoko';
   let label, col;
   if (!S.running && !n){ label = 'Čaká na spustenie'; col = 'var(--muted)'; }
@@ -562,7 +662,7 @@ function render(){
   // calibration
   const ready = IND.filter(m => m.ready).length, prog = Math.min(1, S.active*1000/CALIB_MS);
   $('calBar').style.width = (prog*100).toFixed(0) + '%';
-  $('calState').textContent = !S.running && !S.active ? '—' : ready === IND.length ? 'Hotová' : prog < 1 ? 'Prebieha' : `Hotová ${ready}/10`;
+  $('calState').textContent = !S.running && !S.active ? '—' : ready === IND.length ? 'Hotová' : prog < 1 ? 'Prebieha' : `Hotová ${ready}/${IND.length}`;
   $('calState').style.color = ready ? 'var(--teal)' : 'var(--muted)';
   const P = IND[0], L = IND[2], B = IND[6];
   $('calText').textContent = ready
@@ -734,8 +834,8 @@ function openReport(){
   const pc = x => Math.round(x/idxs.length*100);
   $('dG').style.width = pc(g)+'%'; $('dA').style.width = pc(am)+'%'; $('dR').style.width = pc(r)+'%';
   $('dGt').textContent = pc(g)+' % v norme'; $('dAt').textContent = pc(am)+' % mierne'; $('dRt').textContent = pc(r)+' % vysoko';
-  const P = IND[0], L = IND[2], T = IND[3], B = IND[6], f = (m, d, u) => m.ready ? m.mean.toFixed(d).replace('.', ',') + ' ' + u : '–';
-  const nl = [f(P,0,'Hz'), f(L,0,'dBFS'), f(T,1,'slab./s'), f(B,0,'žmurk./min')].filter(x => x !== '–');
+  const P = IND[0], L = IND[2], T = IND[3], B = IND[6], HRm = IND[10], f = (m, d, u) => m.ready ? m.mean.toFixed(d).replace('.', ',') + ' ' + u : '–';
+  const nl = [f(P,0,'Hz'), f(L,0,'dBFS'), f(T,1,'slab./s'), f(B,0,'žmurk./min'), f(HRm,0,'BPM')].filter(x => x !== '–');
   $('kNorm').innerHTML = nl.length ? nl.slice(0,2).join(' · ') + (nl.length > 2 ? '<br>' + nl.slice(2).join(' · ') : '') : '–';
   // graf indexu
   const cols = bins(ses, 84, x => x.idx);

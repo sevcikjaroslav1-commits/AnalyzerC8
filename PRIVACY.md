@@ -7,8 +7,10 @@ Kontakt: e-mail uvedený na stránke vývojára aplikácie AnalyzerC8 v obchode 
 ## Čo aplikácia robí
 
 AnalyzerC8 analyzuje prejav hovoriaceho človeka – hlas (výška, chvenie, hlasitosť, tempo, pauzy) a výraz tváre
-(žmurkanie, pohyb očí, napätie úst, pohyb hlavy) – a ukazuje, ako sa líši od jeho normálneho prejavu z úvodnej kalibrácie.
+(žmurkanie, pohyb očí, napätie úst, pohyb hlavy), odhaduje tep z nepatrných zmien farby pokožky – a ukazuje, ako sa líši od jeho normálneho prejavu z úvodnej kalibrácie.
 Slúži na tréning prejavu, prezentácie a sebareflexiu.
+
+Odhad tepu **nie je lekárske meranie** a nesmie slúžiť na zdravotné rozhodnutia.
 
 **AnalyzerC8 nie je detektor lži.** Ukazuje odchýlky súvisiace so stresom alebo váhaním, neurčuje, či človek hovorí pravdu.
 
@@ -52,7 +54,7 @@ Prípadné zmeny týchto zásad zverejníme na tejto stránke.
 Effective: 20 December 2026 · Developer: **VESPAL s. r. o.**, Slovakia
 
 AnalyzerC8 analyses a speaker's voice (pitch, tremor, loudness, tempo, pauses) and facial expression (blinking, eye
-movement, mouth tension, head movement) and shows how they differ from the person's own baseline. It is meant for
+movement, mouth tension, head movement), estimates heart rate from subtle skin colour changes (not a medical measurement) and shows how they differ from the person's own baseline. It is meant for
 speech and presentation practice. **It is not a lie detector** and does not determine whether anyone is telling the truth.
 
 Camera and microphone are used only in *Live camera* mode, only with the user's permission and only while measuring.

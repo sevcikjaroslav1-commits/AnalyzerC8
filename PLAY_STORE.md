@@ -25,7 +25,7 @@ a `KEY_PASSWORD`. Potom *Actions → Build APK → Run workflow*. V Releases sa 
 | Hodnotenie obsahu | Kategória *Všetky ostatné typy aplikácií*; na všetky otázky **Nie** |
 | Cieľová skupina | **iba 18+**; nie je určená deťom |
 | Bezpečnosť údajov | Zhromažďuje alebo zdieľa údaje? **Nie** (kamera a mikrofón sa spracúvajú iba v zariadení, apka nemá prístup na internet) |
-| Zdravotné aplikácie (Health apps) | Aplikácia **nemá zdravotné funkcie** |
+| Zdravotné aplikácie (Health apps) | Zaškrtni **Activity and fitness → Heart rate / Srdcová frekvencia** (odhad tepu kamerou). Apka nie je zdravotnícka pomôcka; v popise je „odhad, nie lekárske meranie“. |
 | Vládna / finančná aplikácia | Nie |
 | Spravodajská aplikácia | Nie |
 
@@ -43,6 +43,7 @@ Hlas, tvár a reč: 10 indikátorov stresu a váhania naživo aj z videa.
 AnalyzerC8 ti ukáže, ako sa mení tvoj prejav pod tlakom. Sleduje hlas, tvár a reč a v reálnom čase farebne ukazuje,
 kedy sa prejav odchyľuje od normálu: zelená je v pohode, oranžová mierna odchýlka a červená vysoká.
 
+• Odhad tepu kamerou – z nepatrných zmien farby pokožky (nie lekárske meranie)
 • 10 indikátorov naživo: výška hlasu, chvenie hlasu, hlasitosť, tempo reči, pauzy a váhanie, výplňové slová,
   žmurkanie, pohyb očí, napätie úst, pohyb hlavy
 • Dva režimy: živá kamera alebo analýza nahratého videa z telefónu
@@ -65,6 +66,7 @@ Voice, face and speech: 10 live indicators of stress and hesitation.
 AnalyzerC8 shows how your delivery changes under pressure. It tracks voice, face and speech and shows in real time,
 in colour, when someone departs from their own baseline: green is relaxed, orange is a mild change, red is a strong one.
 
+• Camera heart-rate estimate from subtle skin colour changes (not a medical measurement)
 • 10 live indicators: pitch, voice tremor, loudness, speaking rate, pauses and hesitation, filler words,
   blinking, eye movement, mouth tension, head movement
 • Two modes: live camera or analysis of a recorded video from your phone
