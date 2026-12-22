@@ -304,7 +304,7 @@ const S = {
   rec:null, recOK:false, tokens:[], lastWord:'', interim:'',
   hist:null, tl:[], idx:0, marks:[]
 };
-function clearHist(){ S.hist = { db:[], pitch:[], onset:[], face:[], blink:[], filler:[], ppg:[] }; S.hr = { bpm:null, q:0, est:[], wave:null, lastCalc:0 }; S.prevFace = null; S.env = null; }
+function clearHist(){ S.hist = { db:[], pitch:[], onset:[], face:[], blink:[], filler:[], ppg:[], jit:[] }; S.hr = { bpm:null, q:0, est:[], wave:null, lastCalc:0 }; S.prevFace = null; S.env = null; }
 function resetMetrics(){ for (const m of IND){ m.base=[]; m.ready=false; m.score=0; m.target=null; m.raw=null; } S.active = 0; }
 function resetAll(){ clearHist(); resetMetrics(); S.session = []; S.lastRecT = -1; S.tl = []; S.idx = 0; S.tokens = []; S.lastWord=''; S.interim=''; S.marks=[]; renderMarks(); renderTranscript(); }
 clearHist(); resetMetrics();
@@ -334,8 +334,8 @@ async function ensureCtx(){
   if (S.ctx.state === 'suspended') await S.ctx.resume();
 }
 function makeAnalyser(){
-  S.an = S.ctx.createAnalyser(); S.an.fftSize = 2048; S.an.smoothingTimeConstant = 0;
-  S.buf = new Float32Array(S.an.fftSize);
+  S.an = S.ctx.createAnalyser(); S.an.fftSize = 8192; S.an.smoothingTimeConstant = 0;
+  S.big = new Float32Array(8192); S.buf = S.big.subarray(8192 - 2048); S.lastJit = 0;
 }
 function pitchACF(buf, sr){
   const N = buf.length, minLag = Math.floor(sr/400), maxLag = Math.min(Math.floor(sr/70), N - 256);
@@ -359,15 +359,28 @@ function pitchACF(buf, sr){
   const shift = den ? .5*(a - c)/den : 0;
   return sr / (L + shift);
 }
+// chvenie: zmeny výšky medzi susednými okienkami v jednom zvukovom úseku (~170 ms),
+// takže nezávisí od toho, koľko snímok za sekundu telefón stíha
+function jitterDiffs(big, sr){
+  const n = big.length >> 1, d = new Float32Array(n), out = []; let prev = -1;
+  for (let i=0;i<n;i++) d[i] = (big[2*i] + big[2*i+1])/2;
+  for (let o=0; o+1024<=n; o+=512){
+    const f = pitchACF(d.subarray(o, o+1024), sr/2);
+    if (f > 0 && prev > 0){ const q = Math.abs(f - prev)/prev; if (q < .2) out.push(q); }
+    prev = f;
+  }
+  return out;
+}
 function audioFrame(now){
   if (!S.an) return;
-  S.an.getFloatTimeDomainData(S.buf);
+  S.an.getFloatTimeDomainData(S.big);
   let s = 0; for (let i=0;i<S.buf.length;i++) s += S.buf[i]*S.buf[i];
   const db = Math.max(-100, 20*Math.log10(Math.sqrt(s/S.buf.length) + 1e-9));
   const voiced = db > S.silThr; S.curDb = db;
   S.hist.db.push({ t:now, db, v:voiced });
   S.frame++;
   if (voiced && S.frame % 2 === 0){ const f = pitchACF(S.buf, S.ctx.sampleRate); if (f > 0) S.hist.pitch.push({ t:now, f }); }
+  if (voiced && now - S.lastJit >= .15){ S.lastJit = now; for (const q of jitterDiffs(S.big, S.ctx.sampleRate)) S.hist.jit.push({ t:now, q }); }
   // onset detection (syllable-like peaks)
   S.env = S.env == null ? db : S.env*.6 + db*.4;
   if (S.rising){
@@ -567,14 +580,8 @@ function computeRaw(now){
   if (db10.length > 60){ const s = [...db10].sort((a,b)=>a-b); S.silThr = Math.max(-60, Math.min(-30, s[Math.floor(s.length*.15)] + 10)); }
   const p3 = inWin(H.pitch, now, 3);
   R.pitch = p3.length >= 6 ? med(p3.map(x => x.f)) : null;
-  R.jitter = null;
-  if (p3.length >= 8){
-    const js = [];
-    for (let i=1;i<p3.length;i++){
-      if (p3[i].t - p3[i-1].t < .08){ const q = Math.abs(p3[i].f - p3[i-1].f)/p3[i-1].f; if (q < .2) js.push(q); }
-    }
-    R.jitter = js.length >= 5 ? avg(js) : null;
-  }
+  const js = inWin(H.jit, now, 3).map(x => x.q);
+  R.jitter = js.length >= 8 ? avg(js) : null;
   const d3 = inWin(H.db, now, 3).filter(x => x.v);
   R.loud = d3.length >= 20 ? avg(d3.map(x => x.db)) : null;
   const d6 = inWin(H.db, now, 6);
