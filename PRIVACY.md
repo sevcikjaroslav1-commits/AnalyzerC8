@@ -10,7 +10,8 @@ AnalyzerC8 analyzuje prejav hovoriaceho človeka – hlas (výška, chvenie, hla
 (žmurkanie, pohyb očí, napätie úst, pohyb hlavy), odhaduje tep z nepatrných zmien farby pokožky – a ukazuje, ako sa líši od jeho normálneho prejavu z úvodnej kalibrácie.
 Slúži na tréning prejavu, prezentácie a sebareflexiu.
 
-Odhad tepu **nie je lekárske meranie** a nesmie slúžiť na zdravotné rozhodnutia.
+Tep je len orientačný odhad. Aplikácia **nie je zdravotnícka pomôcka** a nediagnostikuje, nelieči ani nepredchádza
+žiadnemu ochoreniu.
 
 **AnalyzerC8 nie je detektor lži.** Ukazuje odchýlky súvisiace so stresom alebo váhaním, neurčuje, či človek hovorí pravdu.
 

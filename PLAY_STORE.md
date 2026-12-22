@@ -25,7 +25,7 @@ a `KEY_PASSWORD`. Potom *Actions → Build APK → Run workflow*. V Releases sa 
 | Hodnotenie obsahu | Kategória *Všetky ostatné typy aplikácií*; na všetky otázky **Nie** |
 | Cieľová skupina | **iba 18+**; nie je určená deťom |
 | Bezpečnosť údajov | Zhromažďuje alebo zdieľa údaje? **Nie** (kamera a mikrofón sa spracúvajú iba v zariadení, apka nemá prístup na internet) |
-| Zdravotné aplikácie (Health apps) | Zaškrtni **Activity and fitness → Heart rate / Srdcová frekvencia** (odhad tepu kamerou). Apka nie je zdravotnícka pomôcka; v popise je „odhad, nie lekárske meranie“. |
+| Zdravotné aplikácie (Health apps) | V časti *Health and fitness* zaškrtni **Activity and Fitness** (sem Google radí aj tep). **Nezaškrtávaj** *Medical device apps*. |
 | Vládna / finančná aplikácia | Nie |
 | Spravodajská aplikácia | Nie |
 
@@ -43,9 +43,9 @@ Hlas, tvár a reč: 10 indikátorov stresu a váhania naživo aj z videa.
 AnalyzerC8 ti ukáže, ako sa mení tvoj prejav pod tlakom. Sleduje hlas, tvár a reč a v reálnom čase farebne ukazuje,
 kedy sa prejav odchyľuje od normálu: zelená je v pohode, oranžová mierna odchýlka a červená vysoká.
 
-• Odhad tepu kamerou – z nepatrných zmien farby pokožky (nie lekárske meranie)
-• 10 indikátorov naživo: výška hlasu, chvenie hlasu, hlasitosť, tempo reči, pauzy a váhanie, výplňové slová,
+• 10 indikátorov naživo: orientačný odhad tepu, výška hlasu, chvenie hlasu, hlasitosť, tempo reči, pauzy a váhanie,
   žmurkanie, pohyb očí, napätie úst, pohyb hlavy
+• Tep sa odhaduje prednou kamerou z nepatrných zmien farby pokožky; potrebuje dobré svetlo a pokojné sedenie
 • Dva režimy: živá kamera alebo analýza nahratého videa z telefónu
 • Automatická kalibrácia: prvých 12 sekúnd si apka zistí normálny prejav človeka
 • Index odchýlky 0–100 a časová os reči
@@ -55,6 +55,9 @@ kedy sa prejav odchyľuje od normálu: zelená je v pohode, oranžová mierna od
 • Všetko beží iba v telefóne: bez internetu, bez účtu, bez reklám, nič sa neukladá ani neodosiela
 
 Vhodné na tréning prezentácií, pohovorov z tvojej strany, verejného vystupovania aj na zábavu s priateľmi.
+
+Upozornenie: Aplikácia nie je zdravotnícka pomôcka a nediagnostikuje, nelieči, nevyliečí ani nepredchádza žiadnemu
+ochoreniu. Tep je len orientačný odhad. Pri zdravotných otázkach sa obráť na lekára.
 
 Dôležité: AnalyzerC8 nie je detektor lži. Meria odchýlky súvisiace so stresom alebo váhaním, neurčuje, či niekto hovorí
 pravdu. Analyzuj iba seba alebo ľudí, ktorí s tým súhlasia.
@@ -66,9 +69,9 @@ Voice, face and speech: 10 live indicators of stress and hesitation.
 AnalyzerC8 shows how your delivery changes under pressure. It tracks voice, face and speech and shows in real time,
 in colour, when someone departs from their own baseline: green is relaxed, orange is a mild change, red is a strong one.
 
-• Camera heart-rate estimate from subtle skin colour changes (not a medical measurement)
-• 10 live indicators: pitch, voice tremor, loudness, speaking rate, pauses and hesitation, filler words,
+• 10 live indicators: approximate heart rate, pitch, voice tremor, loudness, speaking rate, pauses and hesitation,
   blinking, eye movement, mouth tension, head movement
+• Heart rate is estimated with the front camera from subtle skin colour changes; it needs good light and sitting still
 • Two modes: live camera or analysis of a recorded video from your phone
 • Automatic calibration: the first 12 seconds learn the person's normal delivery
 • Deviation index 0–100 and a speech timeline
@@ -78,6 +81,9 @@ in colour, when someone departs from their own baseline: green is relaxed, orang
 • Everything runs on the phone: no internet, no account, no ads, nothing is stored or uploaded
 
 Great for practising presentations, public speaking and your own interview answers, or just for fun with friends.
+
+Disclaimer: This app is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.
+Heart rate is an approximate estimate only. Consult a doctor for medical questions.
 
 Important: AnalyzerC8 is not a lie detector. It measures changes linked to stress or hesitation and does not determine
 whether anyone is telling the truth. Only analyse yourself or people who agree to it.
@@ -100,6 +106,6 @@ Posúdenie zvyčajne trvá 1–7 dní. Každý ďalší push do `main` vytvorí 
 
 ## Poznámky
 
-- Prepis reči (indikátor Výplňové slová) v Android apke zatiaľ nefunguje – WebView nemá rozpoznávanie reči.
+- Indikátor Výplňové slová je len vo webovej verzii. Android WebView nemá prepis reči, preto ho apka ani popis neuvádza.
 - Model tváre MediaPipe, wasm a písma sa pri builde pribalia do apky (krok *Pribaliť model tváre a písma*),
   preto apka nepotrebuje internet.

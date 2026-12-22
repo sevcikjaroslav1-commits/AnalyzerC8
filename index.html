@@ -113,7 +113,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 .mom{padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:10px}
 .rcols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 @media print{.noprint{display:none!important}#main{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-@media (max-width:980px){body.live .mini{display:block}body.live .indcard{order:10}body.live .banner{display:none}.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
+@media (max-width:980px){.tile.fillrow{grid-column:span 2}body.live .mini{display:block}body.live .indcard{order:10}body.live .banner{display:none}.layout{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.counts{margin-left:0}}
 @media (max-width:520px){.tile .nm{font-size:12px}.tile .v{font-size:14px}.tile{padding:9px 10px}.app{padding:12px}.tab{padding:0 12px}.brand small{display:none}.stage{aspect-ratio:3/4}}
 </style>
 </head>
@@ -201,7 +201,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="cardRec">
       <h2>Prepis naživo</h2>
       <div id="transcript"></div>
       <div class="muted" id="recNote">Prepis funguje len v režime Živá kamera (Chrome).</div>
@@ -213,6 +213,16 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
     </div>
   </aside>
 </div>
+<details class="card" id="privacy" style="order:20">
+  <summary style="cursor:pointer;font-weight:600;font-size:14px">Ochrana súkromia a upozornenia</summary>
+  <div style="font-size:13px;line-height:1.6;color:#C9D1DA;margin-top:10px">
+    <p><b>Kamera a mikrofón</b> sa používajú len v režime Živá kamera, len s tvojím povolením a len počas merania. Video zo súboru sa spracuje len vtedy, keď ho sám vyberieš.</p>
+    <p><b>Obraz, zvuk, tep ani výsledky sa nikam neodosielajú a neukladajú.</b> Výsledky sú len v pamäti, kým je aplikácia otvorená. Von sa dostanú, iba ak sám ťukneš na Uložiť PDF alebo Zdieľať.</p>
+    <p><b>Tep je orientačný odhad.</b> Aplikácia nie je zdravotnícka pomôcka a nediagnostikuje, nelieči ani nepredchádza žiadnemu ochoreniu. Pri zdravotných otázkach sa obráť na lekára.</p>
+    <p><b>Nie je to detektor lži.</b> Analyzuj iba seba alebo ľudí, ktorí s tým súhlasia. Výsledky nepoužívaj na hodnotenie uchádzačov, zamestnancov ani žiakov.</p>
+    <p>Prevádzkovateľ: VESPAL s. r. o., Horné Vestenice, Slovenská republika. Celé znenie: github.com/sevcikjaroslav1-commits/AnalyzerC8 (súbor PRIVACY.md)</p>
+  </div>
+</details>
 </div>
 
 <div class="app" id="report" hidden>
@@ -240,7 +250,7 @@ h2{margin:0;font:600 13px 'Space Grotesk',sans-serif;letter-spacing:.4px;text-tr
 </section>
 <div class="rcols">
   <section class="card" style="flex:999 1 560px;min-width:0">
-    <div class="row"><h2>11 indikátorov v čase</h2><span class="muted" id="heatNote">priemer / maximum</span></div>
+    <div class="row"><h2 id="heatTitle">Indikátory v čase</h2><span class="muted" id="heatNote">priemer / maximum</span></div>
     <div id="heat" style="margin-top:6px"></div>
   </section>
   <aside style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:14px">
@@ -272,6 +282,9 @@ const IND = [
   { id:'head', short:'Hlava',   name:'Pohyb hlavy',     dir:'up',   rel:.4,  abs:.01 },
   { id:'hr',     short:'Tep',   name:'Tep (odhad)',     dir:'up',   rel:.05, abs:4 }
 ];
+// Android WebView nemá prepis reči, preto v apke indikátor Výplňové slová ani kartu prepisu neukazujeme
+if (IN_APP){ IND.splice(IND.findIndex(m => m.id === 'filler'), 1); $('cardRec').hidden = true; }
+const byId = id => IND.find(m => m.id === id);
 const colOf = v => v >= 7 ? '#EF4444' : v >= 4 ? '#FFB020' : '#22C55E';
 const brdOf = v => v >= 7 ? '#4A1D22' : v >= 4 ? '#3A3018' : '#1E252D';
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -287,6 +300,7 @@ for (const m of IND) {
     + (m.id === 'hr' ? `<div class="hrline"><b class="bpm">–</b><span class="unit">BPM</span><canvas></canvas></div>` : '')
     + `<div class="segs">${'<i></i>'.repeat(10)}</div>`
     + (m.id === 'hr' ? `<div class="hrnote">odhad z farby pokožky · nie lekárske meranie · <span class="hq">čakám na tvár</span></div>` : '');
+  if (IN_APP && m.id === 'head') t.classList.add('fillrow');
   if (m.id === 'hr'){ t.classList.add('wide'); m.bpm = t.querySelector('.bpm'); m.wave = t.querySelector('canvas'); m.hq = t.querySelector('.hq'); }
   $('tiles').appendChild(t);
   m.tile = t; m.dot = t.querySelector('.dot'); m.v = t.querySelector('.v'); m.segs = [...t.querySelectorAll('.segs i')];
@@ -671,7 +685,7 @@ function render(){
   $('calBar').style.width = (prog*100).toFixed(0) + '%';
   $('calState').textContent = !S.running && !S.active ? '—' : ready === IND.length ? 'Hotová' : prog < 1 ? 'Prebieha' : `Hotová ${ready}/${IND.length}`;
   $('calState').style.color = ready ? 'var(--teal)' : 'var(--muted)';
-  const P = IND[0], L = IND[2], B = IND[6];
+  const P = byId('pitch'), L = byId('loud'), B = byId('blink');
   $('calText').textContent = ready
     ? `Normál: ${P.ready ? Math.round(P.mean)+' Hz' : '– Hz'} · ${L.ready ? Math.round(L.mean)+' dBFS' : '– dBFS'} · ${B.ready ? Math.round(B.mean)+' žmurk./min' : '– žmurk.'}`
       + (ready < IND.length ? ' · zvyšné čakajú na reč/tvár' : '')
@@ -841,7 +855,7 @@ function openReport(){
   const pc = x => Math.round(x/idxs.length*100);
   $('dG').style.width = pc(g)+'%'; $('dA').style.width = pc(am)+'%'; $('dR').style.width = pc(r)+'%';
   $('dGt').textContent = pc(g)+' % v norme'; $('dAt').textContent = pc(am)+' % mierne'; $('dRt').textContent = pc(r)+' % vysoko';
-  const P = IND[0], L = IND[2], T = IND[3], B = IND[6], HRm = IND[10], f = (m, d, u) => m.ready ? m.mean.toFixed(d).replace('.', ',') + ' ' + u : '–';
+  const P = byId('pitch'), L = byId('loud'), T = byId('tempo'), B = byId('blink'), HRm = byId('hr'), f = (m, d, u) => m.ready ? m.mean.toFixed(d).replace('.', ',') + ' ' + u : '–';
   const nl = [f(P,0,'Hz'), f(L,0,'dBFS'), f(T,1,'slab./s'), f(B,0,'žmurk./min'), f(HRm,0,'BPM')].filter(x => x !== '–');
   $('kNorm').innerHTML = nl.length ? nl.slice(0,2).join(' · ') + (nl.length > 2 ? '<br>' + nl.slice(2).join(' · ') : '') : '–';
   // graf indexu
